@@ -624,32 +624,8 @@
     #fb-auth-signed-in.hidden,
     #fb-saved-profile-card.hidden,
     #fb-complete-profile-hint.hidden,
-    #teacher-manual-form.hidden,
-    #fb-register-modal.hidden {
+    #teacher-manual-form.hidden {
       display: none !important;
-    }
-    .fb-reg-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.62);
-      backdrop-filter: blur(4px);
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .fb-reg-card {
-      width: 100%;
-      max-width: 480px;
-      max-height: 92vh;
-      overflow-y: auto;
-      background: #ffffff;
-      border-radius: 18px;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 24px 54px rgba(15, 23, 42, 0.28);
-      padding: 20px 22px;
-      text-align: left;
     }
     .teacher-note {
       font-size: 0.79rem;
@@ -1060,31 +1036,16 @@
           <!-- PANEL AUTENTIKASI FIREBASE GURU -->
           <div id="fb-teacher-auth-panel" style="background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:12px;">
             <div id="fb-auth-signed-out">
-              <button type="button" id="btn-fb-google-login" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:13.5px;cursor:pointer;margin-bottom:8px;box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+              <button type="button" id="btn-fb-google-login" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 14px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,0.06);">
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                   <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
                   <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
                   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
                 </svg>
-                <span>Masuk dengan Akun Google (Disarankan)</span>
+                <span>Masuk dengan Akun Google</span>
               </button>
-              <div style="text-align:center;font-size:11.5px;color:#64748b;margin:6px 0;font-weight:700;">— atau masuk / daftar dengan Email Guru —</div>
-              <div class="form-row-2" style="margin-bottom:8px;">
-                <div class="field-group" style="margin-bottom:0;">
-                  <label for="fb-teacher-email">Email Guru</label>
-                  <input type="email" id="fb-teacher-email" class="field-input" placeholder="guru@sekolah.sch.id" autocomplete="email" />
-                </div>
-                <div class="field-group" style="margin-bottom:0;">
-                  <label for="fb-teacher-password">Kata Sandi Akun (min. 6)</label>
-                  <input type="password" id="fb-teacher-password" class="field-input" placeholder="Kata sandi akun" autocomplete="current-password" />
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" id="btn-fb-email-login" style="flex:1;padding:8px 12px;border-radius:9px;border:none;background:#0f6b56;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">🔐 Login Email</button>
-                <button type="button" id="btn-fb-email-register" style="flex:1;padding:8px 12px;border-radius:9px;border:1.5px solid #0f6b56;background:#ecfdf5;color:#065f46;font-weight:800;font-size:12.5px;cursor:pointer;">✨ Daftar Akun Guru</button>
-              </div>
-              <div id="fb-auth-status" style="font-size:12px;margin-top:6px;color:#475569;font-weight:600;"></div>
+              <div id="fb-auth-status" style="font-size:12px;margin-top:6px;color:#475569;font-weight:600;text-align:center;"></div>
             </div>
 
             <div id="fb-auth-signed-in" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:9px 12px;">
@@ -1200,81 +1161,6 @@
       </section>
     </div>
   </main>
-
-  <!-- MODAL POP-UP DAFTAR AKUN GURU BARU (LENGKAPI SELURUH DATA SEKALI SAJA) -->
-  <div id="fb-register-modal" class="fb-reg-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-reg-title">
-    <div class="fb-reg-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
-        <div>
-          <h3 id="fb-reg-title" style="margin:0;font-size:1.05rem;color:#065f46;">✨ Daftar Akun Guru Baru</h3>
-          <p style="margin:3px 0 0;font-size:12px;color:#475569;">Isi seluruh data satu kali saja. Saat login berikutnya, data Anda otomatis terisi.</p>
-        </div>
-        <button type="button" id="btn-fb-reg-close" style="border:none;background:#f1f5f9;color:#334155;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;">✕</button>
-      </div>
-
-      <div class="form-grid" style="margin-bottom:0;">
-        <div class="field-group">
-          <label for="reg-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
-          <input type="text" id="reg-teacher-name" class="field-input" placeholder="Contoh: Ust. Farihan, S.Pd.I" autocomplete="name" />
-        </div>
-        <div class="form-row-2">
-          <div class="field-group">
-            <label for="reg-teacher-email">Email Guru <span class="req">*</span></label>
-            <input type="email" id="reg-teacher-email" class="field-input" placeholder="guru@sekolah.sch.id" autocomplete="email" />
-          </div>
-          <div class="field-group">
-            <label for="reg-teacher-pass">Kata Sandi (min. 6) <span class="req">*</span></label>
-            <input type="password" id="reg-teacher-pass" class="field-input" placeholder="Minimal 6 karakter" autocomplete="new-password" />
-          </div>
-        </div>
-        <div class="field-group">
-          <label for="reg-teacher-school">Sekolah / Madrasah Mitra Resmi <span class="req">*</span></label>
-          <select id="reg-teacher-school" class="field-input">
-            <option value="">-- Pilih Sekolah Resmi --</option>
-            <optgroup label="🎒 Sekolah Dasar (SD)">
-              <option value="SDN 1">SDN 1 (SD Negeri 1)</option>
-              <option value="SDN 2">SDN 2 (SD Negeri 2)</option>
-            </optgroup>
-            <optgroup label="🕌 Madrasah Ibtidaiyah (MI)">
-              <option value="MI 1">MI 1 (Madrasah Ibtidaiyah 1)</option>
-              <option value="MI 2">MI 2 (Madrasah Ibtidaiyah 2)</option>
-            </optgroup>
-            <optgroup label="🎓 Sekolah Menengah Pertama (SMP)">
-              <option value="SMPN 1">SMPN 1 (SMP Negeri 1)</option>
-              <option value="SMPN 2">SMPN 2 (SMP Negeri 2)</option>
-            </optgroup>
-            <optgroup label="📖 Madrasah Tsanawiyah (MTs)">
-              <option value="MTs 1">MTs 1 (Madrasah Tsanawiyah 1)</option>
-              <option value="MTs 2">MTs 2 (Madrasah Tsanawiyah 2)</option>
-            </optgroup>
-          </select>
-        </div>
-        <div class="form-row-2">
-          <div class="field-group">
-            <label for="reg-teacher-class">Kelas Diajar (4–7) <span class="req">*</span></label>
-            <select id="reg-teacher-class" class="field-input">
-              <option value="">-- Pilih Sekolah Dulu --</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="reg-teacher-lokal">Lokal (A–D) <span class="req">*</span></label>
-            <select id="reg-teacher-lokal" class="field-input">
-              <option value="">-- Pilih Lokal --</option>
-              <option value="A">Lokal A</option>
-              <option value="B">Lokal B</option>
-              <option value="C">Lokal C</option>
-              <option value="D">Lokal D</option>
-            </select>
-          </div>
-        </div>
-        <div id="fb-reg-error" style="font-size:12.5px;color:#b91c1c;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="btn-fb-reg-submit" style="flex:1;padding:11px 14px;border-radius:11px;border:none;background:linear-gradient(135deg,#059669,#0f766e);color:#ffffff;font-weight:800;font-size:13.5px;cursor:pointer;">✅ Daftar &amp; Simpan Data Guru</button>
-          <button type="button" id="btn-fb-reg-cancel" style="padding:11px 14px;border-radius:11px;border:1.5px solid #cbd5e1;background:#ffffff;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">Batal</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <script type="module" src="js/firebase-client.js"></script>
   <script src="js/data.js"></script>
@@ -2029,7 +1915,7 @@
         if (isTeacherMode) {
           const fbUser = window.FirebaseWudhu ? window.FirebaseWudhu.getCurrentUser() : null;
           if (!fbUser) {
-            return showError("Silakan login terlebih dahulu menggunakan Akun Google atau Email Guru di atas.", fbGoogleBtn);
+            return showError("Silakan login terlebih dahulu menggunakan Akun Google di atas.", fbGoogleBtn);
           }
           const tName = (teacherNameInp.value || fbUser.displayName || "").trim();
           const tSchool = (teacherSchoolInp.value || "").trim();

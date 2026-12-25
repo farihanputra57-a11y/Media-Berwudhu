@@ -21,7 +21,7 @@
   },
   "auth": {
     "providers": {
-      "emailPassword": true,
+      "emailPassword": false,
       "googleSignIn": {
         "oAuthBrandDisplayName": "Media Berwudhu",
         "supportEmail": "farihanputra57@gmail.com",
