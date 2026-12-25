@@ -1842,10 +1842,37 @@
 
       const total = getActiveQuiz().length;
       const pct = Math.round((state.quizScore / total) * 100);
+      const kategori = pct >= 80 ? "Sangat Baik" : pct >= 60 ? "Baik" : "Perlu Pendampingan";
       const time = new Date().toLocaleString("id-ID");
       const webhookUrl = getSheetsWebhookUrl();
       let synced = false;
+      let fbSynced = false;
 
+      // 1. Simpan Real-Time ke Firebase Cloud Firestore (Primary — cepat & anti-antre)
+      if (window.FirebaseWudhu && typeof window.FirebaseWudhu.saveQuizResult === "function") {
+        try {
+          const fbRes = await Promise.race([
+            window.FirebaseWudhu.saveQuizResult({
+              level,
+              studentName: rawName,
+              studentSchool: rawSchool,
+              studentClass: rawClass,
+              studentSession: rawSession,
+              score: state.quizScore,
+              total,
+              pct,
+              kategori,
+              time
+            }),
+            new Promise((resolve) => setTimeout(() => resolve({ ok: false }), 2500))
+          ]);
+          fbSynced = Boolean(fbRes && fbRes.ok);
+        } catch (err) {
+          fbSynced = false;
+        }
+      }
+
+      // 2. Sinkronisasi Paralel ke Google Sheets Webhook (Backup 8 Tab Sekolah)
       if (webhookUrl) {
         try {
           const postPromise = fetch(webhookUrl, {
@@ -1875,6 +1902,7 @@
           synced = false;
         }
       }
+      synced = synced || fbSynced;
 
       const records = loadQuizRecords();
       records.push({ name, score: state.quizScore, total, pct, synced, time });
@@ -1903,7 +1931,11 @@
           : "✅ Terkirim (Pemahaman Materi 100%)! Kembali ke Halaman Awal...";
       document.getElementById("submit-locked-note").classList.remove("hidden");
       renderQuiz();
-      showToast("✅ Jawaban berhasil terkirim ke Google Sheets Guru! Otomatis kembali ke Halaman Awal...");
+      showToast(
+        fbSynced
+          ? "✅ Jawaban berhasil tersimpan ke Firebase Firestore & Google Sheets! Otomatis kembali ke Halaman Awal..."
+          : "✅ Jawaban berhasil terkirim ke Google Sheets Guru! Otomatis kembali ke Halaman Awal..."
+      );
       performFinalExit();
     });
 
@@ -2656,17 +2688,25 @@
       <div class="guide-modal-card rubric-modal-card live-rekap-modal-card" style="max-width:940px;">
         <div class="guide-modal-head">
           <div>
-            <h3>📊 Panel Filter Rekap Nilai &amp; Analisis N-Gain (Real-Time Google Sheets)</h3>
-            <small style="color:#475569;font-size:12px;">Memungkinkan Guru memfilter Kelas &amp; Sesi serta mencetak laporan meskipun Google Sheets dikunci dalam mode <strong>Pelihat (Viewer)</strong>.</small>
+            <h3>📊 Panel Filter Rekap Nilai &amp; Analisis N-Gain (Firebase Firestore &amp; Google Sheets)</h3>
+            <small style="color:#475569;font-size:12px;">Memungkinkan Guru memfilter Kelas &amp; Sesi, melihat <strong>N-Gain Hake</strong> real-time dari <strong>Firebase Firestore</strong> maupun <strong>Google Sheets</strong>, serta mengekspor CSV/PDF.</small>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-soft btn-sm" id="btn-refresh-live-rekap">🔄 Segarkan</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv-rekap">📥 Ekspor CSV</button>
             <button type="button" class="btn btn-emerald btn-sm" id="btn-print-live-rekap">🖨️ Cetak / PDF</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-close-live-rekap">✕ Tutup</button>
           </div>
         </div>
         <div class="guide-modal-body">
-          <div class="live-rekap-filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:#f0fdf9;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+          <div class="live-rekap-filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#f0fdf9;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🔥 Sumber Database</label>
+              <select id="lr-source-sel" class="select-input select-sm">
+                <option value="firebase">🔥 Firebase Firestore (Real-Time)</option>
+                <option value="sheets">📊 Google Sheets (Backup 8 Tab)</option>
+              </select>
+            </div>
             <div>
               <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🏫 Pilih Sekolah / Tab Rekap</label>
               <select id="lr-school-sel" class="select-input select-sm">
@@ -2717,6 +2757,7 @@
     `;
     document.body.appendChild(modal);
 
+    const sourceSel = document.getElementById("lr-source-sel");
     const schoolSel = document.getElementById("lr-school-sel");
     const classSel = document.getElementById("lr-class-sel");
     const sesiSel = document.getElementById("lr-sesi-sel");
@@ -2725,6 +2766,13 @@
     const tbody = document.getElementById("lr-table-body");
 
     let cachedRows = [];
+    let lastFilteredRows = [];
+
+    // Default sumber ke Firebase jika guru sudah login Firebase Auth, atau Sheets jika masuk dengan sandi cadangan
+    if (sourceSel) {
+      const hasFbUser = Boolean(window.FirebaseWudhu && window.FirebaseWudhu.getCurrentUser());
+      sourceSel.value = hasFbUser ? "firebase" : "sheets";
+    }
 
     const populateClassOptions = (keepCurrent = false) => {
       const meta = SCHOOL_TABS_META.find((m) => m.school === schoolSel.value) || SCHOOL_TABS_META[0];
@@ -2744,6 +2792,7 @@
         if (fSesi === "Semua Sesi") return true;
         return r.sesi.toLowerCase().includes(fSesi.toLowerCase());
       });
+      lastFilteredRows = filtered;
 
       // Hitung Rata-Rata Pretest, Posttest, Latihan Mandiri & N-Gain pada Kelas terpilih
       const preRows = classRows.filter((r) => r.sesi.toLowerCase().includes("pre"));
@@ -2820,6 +2869,23 @@
     };
 
     const loadSchoolData = async () => {
+      const src = sourceSel ? sourceSel.value : "sheets";
+      if (src === "firebase") {
+        statusMsg.textContent = `⏳ Mengambil data real-time ${schoolSel.value} dari Firebase Cloud Firestore...`;
+        try {
+          if (!window.FirebaseWudhu) throw new Error("SDK Firebase belum siap.");
+          await window.FirebaseWudhu.ready;
+          cachedRows = await window.FirebaseWudhu.fetchQuizResultsBySchool(schoolSel.value);
+          statusMsg.textContent = `🔥 Terhubung ke Firebase Cloud Firestore (Terproteksi Auth) • Sekolah ${schoolSel.value} (${cachedRows.length} data tersimpan).`;
+          renderFilteredTable();
+        } catch (err) {
+          statusMsg.textContent = `⚠️ Firebase Firestore: ${err.message} — Beralih ke sumber Google Sheets atau login Akun Guru di Halaman Awal.`;
+          cachedRows = [];
+          renderFilteredTable();
+        }
+        return;
+      }
+
       statusMsg.textContent = `⏳ Mengambil data real-time tab Rekap ${schoolSel.value} dari Google Sheets...`;
       try {
         cachedRows = await fetchSheetTabRows(schoolSel.value);
@@ -2835,6 +2901,7 @@
     populateClassOptions(false);
     loadSchoolData();
 
+    if (sourceSel) sourceSel.addEventListener("change", loadSchoolData);
     schoolSel.addEventListener("change", () => {
       populateClassOptions(false);
       loadSchoolData();
@@ -2842,6 +2909,30 @@
     classSel.addEventListener("change", renderFilteredTable);
     sesiSel.addEventListener("change", renderFilteredTable);
     document.getElementById("btn-refresh-live-rekap").addEventListener("click", loadSchoolData);
+    const csvBtn = document.getElementById("btn-export-csv-rekap");
+    if (csvBtn) {
+      csvBtn.addEventListener("click", () => {
+        if (!lastFilteredRows.length) {
+          showToast("⚠️ Tidak ada data untuk diekspor ke CSV.");
+          return;
+        }
+        const headers = ["No", "Nama Lengkap Siswa", "Sekolah", "Kelas", "Sesi", "Skor", "Total", "Persentase", "Kategori", "Waktu"];
+        const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [headers.map(escCsv).join(",")];
+        lastFilteredRows.forEach((r, idx) => {
+          lines.push([idx + 1, r.name, r.school, r.kelas, r.sesi, r.score, r.total, `${r.pct}%`, r.kategori, r.waktu].map(escCsv).join(","));
+        });
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Rekap_${schoolSel.value.replace(/\s+/g, "_")}_${classSel.value.replace(/\s+/g, "_")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        showToast("📥 File CSV berhasil diunduh (siap buka di Excel / SPSS)!");
+      });
+    }
     document.getElementById("btn-print-live-rekap").addEventListener("click", () => {
       document.body.classList.add("printing-rubric-only");
       window.print();

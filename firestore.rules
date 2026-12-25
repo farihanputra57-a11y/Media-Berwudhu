@@ -1,0 +1,180 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: Media Adab Wudhu Multi-Sensory
+//
+// Collection: quiz_results
+// Document ID: auto-generated {docId}
+// Access:
+//   - create: Public (unauthenticated students) with strict schema & value validation
+//   - read (get, list): Authenticated teachers only (supports school/createdAt queries)
+//   - update: Denied (immutable scores for academic integrity)
+//   - delete: Verified researcher/admin only (farihanputra57@gmail.com)
+// Fields (exact required set; no extra fields allowed):
+//   - level: string (required, enum: 'SD/MI', 'SMP/MTs') - Education level
+//   - studentName: string (required, 1..100 chars) - Student full name
+//   - studentSchool: string (required, enum: 8 official partner schools) - Partner school name
+//   - studentClass: string (required, 2..8 chars) - Student class/section (e.g., '5A', 'VII-B')
+//   - studentSession: string (required, enum: 'Pretest', 'Posttest', 'Latihan') - Quiz session type
+//   - score: int (required, 0..100, <= total) - Number of correct answers / score
+//   - total: int (required, 1..100) - Total questions / maximum score
+//   - pct: int (required, 0..100) - Percentage score
+//   - kategori: string (required, 1..50 chars) - Mastery category label
+//   - time: string (required, 1..60 chars) - Formatted submission timestamp string
+//   - createdAt: timestamp (required, == request.time, immutable) - Server submission timestamp
+//
+// Collection: teachers
+// Document ID: {uid} (Firebase Auth UID of the teacher)
+// Access:
+//   - read: Document owner (request.auth.uid == uid) or verified researcher/admin
+//   - create, update: Document owner only, with strict schema & auth-token email validation
+//   - delete: Denied
+// Fields (exact required set; no extra fields allowed):
+//   - name: string (required, 1..100 chars) - Teacher display name
+//   - email: string (required, valid email, <= 254 chars, == request.auth.token.email) - Teacher email
+//   - school: string (required, enum: 8 official partner schools) - Assigned partner school
+//   - kelas: string (required, 1..10 chars) - Class taught
+//   - level: string (required, enum: 'sd', 'smp') - Teaching level key
+//   - updatedAt: timestamp (required, == request.time) - Server update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document by UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user is the verified researcher/admin
+    function isAdmin() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email == 'farihanputra57@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Validate that all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains ONLY allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate email format and RFC max length
+    function isValidEmail(email) {
+      return isValidString(email, 3, 254) &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Official 8 partner schools whitelist
+    function isValidPartnerSchool(school) {
+      return school is string && school in [
+        'SDN 1', 'SDN 2', 'MI 1', 'MI 2',
+        'SMPN 1', 'SMPN 2', 'MTs 1', 'MTs 2'
+      ];
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidQuizResult(data) {
+      let requiredFields = [
+        'level', 'studentName', 'studentSchool', 'studentClass',
+        'studentSession', 'score', 'total', 'pct', 'kategori',
+        'time', 'createdAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields) &&
+        data.level is string && data.level in ['SD/MI', 'SMP/MTs'] &&
+        isValidString(data.studentName, 1, 100) &&
+        isValidPartnerSchool(data.studentSchool) &&
+        isValidString(data.studentClass, 2, 8) &&
+        data.studentSession is string && data.studentSession in ['Pretest', 'Posttest', 'Latihan'] &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.total is int && data.total >= 1 && data.total <= 100 &&
+        data.score <= data.total &&
+        data.pct is int && data.pct >= 0 && data.pct <= 100 &&
+        isValidString(data.kategori, 1, 50) &&
+        isValidString(data.time, 1, 60) &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidTeacherProfile(data) {
+      let requiredFields = [
+        'name', 'email', 'school', 'kelas', 'level', 'updatedAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields) &&
+        isValidString(data.name, 1, 100) &&
+        isValidEmail(data.email) &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        data.email == request.auth.token.email &&
+        isValidPartnerSchool(data.school) &&
+        isValidString(data.kelas, 1, 10) &&
+        data.level is string && data.level in ['sd', 'smp'] &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Student quiz submissions (Pretest, Posttest, Latihan)
+    match /quiz_results/{docId} {
+      // Authenticated teachers can read/query results
+      allow read: if isAuthenticated();
+
+      // Students (unauthenticated) may submit new quiz results with strict validation
+      allow create: if isValidQuizResult(request.resource.data);
+
+      // Scores are immutable to preserve academic integrity
+      allow update: if false;
+
+      // Only the verified researcher/admin may delete records
+      allow delete: if isAdmin();
+    }
+
+    // Authenticated teacher profile metadata (contains PII: email, name)
+    match /teachers/{uid} {
+      // Owner or verified researcher/admin only (prevents cross-teacher PII leaks)
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Owner may create or update their own profile with strict schema validation
+      allow create: if isOwner(uid) && isValidTeacherProfile(request.resource.data);
+      allow update: if isOwner(uid) && isValidTeacherProfile(request.resource.data);
+
+      // Teacher profile deletion is disabled
+      allow delete: if false;
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

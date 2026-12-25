@@ -1029,17 +1029,50 @@
         <!-- KOTAK INPUT KHUSUS GURU (MODE MENGAJAR) -->
         <div class="teacher-box hidden" id="teacher-fields-box">
           <p class="teacher-note">
-            👨‍🏫 <strong>Mode Mengajar Guru:</strong> Khusus guru dari <strong>sekolah mitra resmi</strong> (tanpa tab Cek Pemahaman).
+            👨‍🏫 <strong>Mode Mengajar Guru (Firebase Auth):</strong> Login dengan <strong>Akun Google</strong> atau <strong>Email &amp; Sandi</strong> untuk membuka akses <em>Rekap Firestore Real-Time &amp; Analisis N-Gain</em>.
           </p>
+
+          <!-- PANEL AUTENTIKASI FIREBASE GURU -->
+          <div id="fb-teacher-auth-panel" style="background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:12px;">
+            <div id="fb-auth-signed-out">
+              <button type="button" id="btn-fb-google-login" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:13.5px;cursor:pointer;margin-bottom:8px;">
+                <span>🔵</span> Masuk dengan Akun Google (Disarankan)
+              </button>
+              <div style="text-align:center;font-size:11.5px;color:#64748b;margin:6px 0;font-weight:700;">— atau masuk / daftar dengan Email Guru —</div>
+              <div class="form-row-2" style="margin-bottom:8px;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="fb-teacher-email">Email Guru</label>
+                  <input type="email" id="fb-teacher-email" class="field-input" placeholder="guru@sekolah.sch.id" autocomplete="email" />
+                </div>
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="fb-teacher-password">Kata Sandi Akun (min. 6)</label>
+                  <input type="password" id="fb-teacher-password" class="field-input" placeholder="Kata sandi akun" autocomplete="current-password" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-fb-email-login" style="flex:1;padding:8px 12px;border-radius:9px;border:none;background:#0f6b56;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">🔐 Login Email</button>
+                <button type="button" id="btn-fb-email-register" style="flex:1;padding:8px 12px;border-radius:9px;border:1.5px solid #0f6b56;background:#ecfdf5;color:#065f46;font-weight:800;font-size:12.5px;cursor:pointer;">✨ Daftar Akun Guru</button>
+              </div>
+              <div id="fb-auth-status" style="font-size:12px;margin-top:6px;color:#475569;font-weight:600;"></div>
+            </div>
+
+            <div id="fb-auth-signed-in" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:9px 12px;">
+              <div style="font-size:12.5px;color:#065f46;">
+                <strong>✅ Akun Guru Terverifikasi:</strong> <span id="fb-auth-user-email"></span>
+              </div>
+              <button type="button" id="btn-fb-logout" style="padding:5px 10px;border-radius:8px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-weight:700;font-size:11.5px;cursor:pointer;">Keluar Akun</button>
+            </div>
+          </div>
+
           <div class="form-grid" style="margin-bottom:0">
             <div class="form-row-2">
               <div class="field-group">
                 <label for="portal-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
                 <input type="text" id="portal-teacher-name" class="field-input" placeholder="Contoh: Ust. Farihan, S.Pd.I" autocomplete="off" />
               </div>
-              <div class="field-group">
-                <label for="portal-teacher-pass">Kata Sandi Mode Guru <span class="req">*</span></label>
-                <input type="password" id="portal-teacher-pass" class="field-input" placeholder="Masukkan sandi guru" autocomplete="off" />
+              <div class="field-group" id="legacy-teacher-pass-group">
+                <label for="portal-teacher-pass">Kode Sekolah (Opsional jika sudah login)</label>
+                <input type="password" id="portal-teacher-pass" class="field-input" placeholder="Opsional / sandi cadangan" autocomplete="off" />
               </div>
             </div>
             <div class="field-group">
@@ -1130,6 +1163,7 @@
     </div>
   </main>
 
+  <script type="module" src="js/firebase-client.js"></script>
   <script src="js/data.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/animator.js"></script>
@@ -1573,19 +1607,120 @@
         });
       });
 
-      form.addEventListener("submit", (e) => {
+      // ==================== INTEGRASI FIREBASE AUTH UNTUK MODE GURU ====================
+      const fbSignedOutBox = document.getElementById("fb-auth-signed-out");
+      const fbSignedInBox = document.getElementById("fb-auth-signed-in");
+      const fbUserEmailEl = document.getElementById("fb-auth-user-email");
+      const fbAuthStatusEl = document.getElementById("fb-auth-status");
+      const fbGoogleBtn = document.getElementById("btn-fb-google-login");
+      const fbEmailInp = document.getElementById("fb-teacher-email");
+      const fbPassInp = document.getElementById("fb-teacher-password");
+      const fbEmailLoginBtn = document.getElementById("btn-fb-email-login");
+      const fbEmailRegBtn = document.getElementById("btn-fb-email-register");
+      const fbLogoutBtn = document.getElementById("btn-fb-logout");
+      const legacyPassGroup = document.getElementById("legacy-teacher-pass-group");
+
+      function updateFirebaseTeacherUI(user) {
+        if (!fbSignedOutBox || !fbSignedInBox) return;
+        if (user) {
+          fbSignedOutBox.classList.add("hidden");
+          fbSignedInBox.classList.remove("hidden");
+          fbSignedInBox.style.display = "flex";
+          if (fbUserEmailEl) fbUserEmailEl.textContent = user.email || user.displayName || "Guru Terverifikasi";
+          if (teacherNameInp && !teacherNameInp.value && user.displayName) {
+            teacherNameInp.value = user.displayName;
+          }
+          if (legacyPassGroup) legacyPassGroup.classList.add("hidden");
+          if (fbAuthStatusEl) fbAuthStatusEl.textContent = "";
+          errorBox.classList.remove("show");
+        } else {
+          fbSignedOutBox.classList.remove("hidden");
+          fbSignedInBox.classList.add("hidden");
+          fbSignedInBox.style.display = "none";
+          if (legacyPassGroup) legacyPassGroup.classList.remove("hidden");
+        }
+      }
+
+      function bindFirebaseTeacherAuth() {
+        const waitAndAttach = () => {
+          if (!window.FirebaseWudhu) {
+            setTimeout(waitAndAttach, 150);
+            return;
+          }
+          window.FirebaseWudhu.onAuthChange(updateFirebaseTeacherUI);
+        };
+        waitAndAttach();
+
+        if (fbGoogleBtn) {
+          fbGoogleBtn.addEventListener("click", async () => {
+            if (!window.FirebaseWudhu) return showError("Layanan Firebase sedang dimuat, coba sesaat lagi.");
+            fbGoogleBtn.disabled = true;
+            if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⏳ Membuka jendela Login Google...";
+            const res = await window.FirebaseWudhu.signInWithGoogle();
+            fbGoogleBtn.disabled = false;
+            if (!res.ok) {
+              if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ " + res.error;
+            }
+          });
+        }
+        if (fbEmailLoginBtn) {
+          fbEmailLoginBtn.addEventListener("click", async () => {
+            if (!window.FirebaseWudhu) return showError("Layanan Firebase sedang dimuat, coba sesaat lagi.");
+            const em = (fbEmailInp && fbEmailInp.value || "").trim();
+            const pw = (fbPassInp && fbPassInp.value || "");
+            if (!em || !pw) {
+              if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ Isi Email dan Kata Sandi terlebih dahulu.";
+              return;
+            }
+            fbEmailLoginBtn.disabled = true;
+            if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⏳ Memverifikasi akun guru...";
+            const res = await window.FirebaseWudhu.signInWithEmail(em, pw);
+            fbEmailLoginBtn.disabled = false;
+            if (!res.ok && fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ " + res.error;
+          });
+        }
+        if (fbEmailRegBtn) {
+          fbEmailRegBtn.addEventListener("click", async () => {
+            if (!window.FirebaseWudhu) return showError("Layanan Firebase sedang dimuat, coba sesaat lagi.");
+            const em = (fbEmailInp && fbEmailInp.value || "").trim();
+            const pw = (fbPassInp && fbPassInp.value || "");
+            if (!em || pw.length < 6) {
+              if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ Masukkan Email valid dan Kata Sandi minimal 6 karakter.";
+              return;
+            }
+            fbEmailRegBtn.disabled = true;
+            if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⏳ Mendaftarkan akun guru baru...";
+            const res = await window.FirebaseWudhu.registerWithEmail(em, pw);
+            fbEmailRegBtn.disabled = false;
+            if (!res.ok && fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ " + res.error;
+          });
+        }
+        if (fbLogoutBtn) {
+          fbLogoutBtn.addEventListener("click", async () => {
+            if (window.FirebaseWudhu) await window.FirebaseWudhu.signOutTeacher();
+          });
+        }
+      }
+      bindFirebaseTeacherAuth();
+
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         if (isTeacherMode) {
-          const tName = (teacherNameInp.value || "").trim();
+          const fbUser = window.FirebaseWudhu ? window.FirebaseWudhu.getCurrentUser() : null;
+          const tName = (teacherNameInp.value || (fbUser && fbUser.displayName) || "").trim();
           const tPass = (teacherPassInp ? teacherPassInp.value : "").trim();
           const tSchool = (teacherSchoolInp.value || "").trim();
           const tGrade = (teacherClassInp.value || "").trim();
           const tLokal = (teacherLokalInp ? teacherLokalInp.value : "").trim();
           if (!tName) return showError("Mohon isi Nama Lengkap Guru terlebih dahulu.", teacherNameInp);
-          if (!tPass) return showError("Mohon masukkan Kata Sandi Mode Guru terlebih dahulu.", teacherPassInp);
-          if (tPass !== "guruhebat" && tPass !== "guru hebat") {
-            return showError("Kata Sandi Mode Guru salah! Hanya guru yang dapat mengakses mode ini.", teacherPassInp);
+          if (!fbUser) {
+            if (!tPass) {
+              return showError("Silakan login menggunakan Akun Google / Email Guru di atas (atau masukkan sandi cadangan).", fbGoogleBtn);
+            }
+            if (tPass !== "guruhebat" && tPass !== "guru hebat") {
+              return showError("Kata Sandi Mode Guru salah! Gunakan Login Google/Email Guru di atas.", teacherPassInp);
+            }
           }
           if (!tSchool || !AUTHORIZED_SCHOOLS[tSchool]) {
             return showError("Akses ditolak! Hanya guru dari sekolah mitra resmi yang terdaftar yang dapat masuk.", teacherSchoolInp);
@@ -1599,14 +1734,24 @@
           }
 
           const tClassFull = `${tGrade}${tLokal}`;
+          if (fbUser && window.FirebaseWudhu) {
+            await window.FirebaseWudhu.saveTeacherProfile({
+              name: tName,
+              school: tSchool,
+              kelas: tClassFull,
+              level: requiredLvl
+            });
+          }
           const levelLabel = requiredLvl === "smp" ? "SMP/MTs" : "SD/MI";
           const profile = {
             name: tName,
+            email: fbUser ? fbUser.email : "",
             school: tSchool,
             kelas: tClassFull,
             level: requiredLvl,
             levelLabel,
-            isTeacher: true
+            isTeacher: true,
+            firebaseAuth: Boolean(fbUser)
           };
 
           try {

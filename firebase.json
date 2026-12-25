@@ -1,0 +1,22 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "asia-southeast2"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Media Adab Wudhu",
+        "supportEmail": "farihanputra57@gmail.com",
+        "authorizedRedirectUris": [
+          "https://media-adab-wudhu-uir.firebaseapp.com/__/auth/handler",
+          "https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,208 @@
+// Firebase Web SDK (v11 Modular CDN) — Media Adab Wudhu Multi-Sensory
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  doc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyh6FRzzS_ANgaBH9RkKbfZaFwSe5hMUE",
+  authDomain: "media-adab-wudhu-uir.firebaseapp.com",
+  projectId: "media-adab-wudhu-uir",
+  storageBucket: "media-adab-wudhu-uir.firebasestorage.app",
+  messagingSenderId: "401434258529",
+  appId: "1:401434258529:web:c569a4af1282f5b24cce20"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+const authListeners = new Set();
+let currentUser = null;
+let resolveReady;
+const readyPromise = new Promise((resolve) => {
+  resolveReady = resolve;
+});
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user || null;
+  if (resolveReady) {
+    resolveReady(currentUser);
+    resolveReady = null;
+  }
+  authListeners.forEach((cb) => {
+    try {
+      cb(currentUser);
+    } catch (e) {}
+  });
+});
+
+function mapAuthError(err) {
+  const code = (err && err.code) || "";
+  if (code === "auth/popup-closed-by-user") return "Jendela login Google ditutup sebelum selesai.";
+  if (code === "auth/unauthorized-domain") return "Domain ini belum terdaftar di Authorized Domains Firebase Console.";
+  if (code === "auth/invalid-email") return "Format alamat email tidak valid.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+    return "Email atau kata sandi salah. Jika belum punya akun, pilih tab Daftar Akun Guru.";
+  }
+  if (code === "auth/email-already-in-use") return "Email ini sudah terdaftar. Silakan masuk melalui tab Login Email.";
+  if (code === "auth/weak-password") return "Kata sandi minimal 6 karakter.";
+  return (err && err.message) || "Terjadi kesalahan autentikasi Firebase.";
+}
+
+function normalizeSession(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (s.includes("pre")) return "Pretest";
+  if (s.includes("latih")) return "Latihan";
+  return "Posttest";
+}
+
+window.FirebaseWudhu = {
+  projectId: firebaseConfig.projectId,
+  ready: readyPromise,
+  getCurrentUser() {
+    return currentUser;
+  },
+  onAuthChange(cb) {
+    if (typeof cb === "function") {
+      authListeners.add(cb);
+      cb(currentUser);
+    }
+    return () => authListeners.delete(cb);
+  },
+  async signInWithGoogle() {
+    try {
+      const res = await signInWithPopup(auth, googleProvider);
+      return { ok: true, user: res.user };
+    } catch (err) {
+      return { ok: false, error: mapAuthError(err), code: err && err.code };
+    }
+  },
+  async signInWithEmail(email, password) {
+    try {
+      const res = await signInWithEmailAndPassword(auth, String(email || "").trim(), String(password || ""));
+      return { ok: true, user: res.user };
+    } catch (err) {
+      return { ok: false, error: mapAuthError(err), code: err && err.code };
+    }
+  },
+  async registerWithEmail(email, password) {
+    try {
+      const res = await createUserWithEmailAndPassword(auth, String(email || "").trim(), String(password || ""));
+      return { ok: true, user: res.user };
+    } catch (err) {
+      return { ok: false, error: mapAuthError(err), code: err && err.code };
+    }
+  },
+  async signOutTeacher() {
+    await signOut(auth);
+  },
+  async saveTeacherProfile({ name, school, kelas, level }) {
+    if (!auth.currentUser) return { ok: false, error: "Belum login Firebase." };
+    try {
+      await setDoc(
+        doc(db, "teachers", auth.currentUser.uid),
+        {
+          name: String(name || auth.currentUser.displayName || "Guru PAI").trim().slice(0, 100),
+          email: String(auth.currentUser.email || ""),
+          school: String(school || "").trim(),
+          kelas: String(kelas || "").trim().slice(0, 10),
+          level: level === "smp" ? "smp" : "sd",
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+      return { ok: true };
+    } catch (err) {
+      console.warn("[FirebaseWudhu] saveTeacherProfile error:", err);
+      return { ok: false, error: err && err.message };
+    }
+  },
+  async saveQuizResult({
+    level,
+    studentName,
+    studentSchool,
+    studentClass,
+    studentSession,
+    score,
+    total,
+    pct,
+    kategori,
+    time
+  }) {
+    try {
+      const cleanScore = Math.max(0, Math.min(100, parseInt(score, 10) || 0));
+      const cleanTotal = Math.max(1, Math.min(100, parseInt(total, 10) || 10));
+      const cleanPct = Math.max(0, Math.min(100, parseInt(pct, 10) || Math.round((cleanScore / cleanTotal) * 100)));
+      const payload = {
+        level: level === "SMP/MTs" ? "SMP/MTs" : "SD/MI",
+        studentName: String(studentName || "Siswa").trim().slice(0, 100),
+        studentSchool: String(studentSchool || "").trim(),
+        studentClass: String(studentClass || "").trim().toUpperCase().slice(0, 8),
+        studentSession: normalizeSession(studentSession),
+        score: cleanScore,
+        total: cleanTotal,
+        pct: cleanPct,
+        kategori: String(kategori || (cleanPct >= 80 ? "Sangat Baik" : cleanPct >= 60 ? "Baik" : "Perlu Pendampingan")).slice(0, 50),
+        time: String(time || new Date().toLocaleString("id-ID")).slice(0, 60),
+        createdAt: serverTimestamp()
+      };
+      const ref = await addDoc(collection(db, "quiz_results"), payload);
+      return { ok: true, id: ref.id };
+    } catch (err) {
+      console.warn("[FirebaseWudhu] saveQuizResult error:", err);
+      return { ok: false, error: err && err.message };
+    }
+  },
+  async fetchQuizResultsBySchool(schoolName) {
+    if (!auth.currentUser) {
+      throw new Error("Silakan login menggunakan Akun Guru (Google / Email) untuk membaca data Firestore.");
+    }
+    const q = query(
+      collection(db, "quiz_results"),
+      where("studentSchool", "==", String(schoolName || "").trim()),
+      orderBy("createdAt", "desc")
+    );
+    const snap = await getDocs(q);
+    const items = [];
+    let idx = 1;
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      items.push({
+        id: docSnap.id,
+        no: idx++,
+        level: d.level || "-",
+        name: d.studentName || "-",
+        school: d.studentSchool || schoolName,
+        kelas: String(d.studentClass || "-").toUpperCase(),
+        sesi: d.studentSession || "Posttest",
+        score: Number(d.score) || 0,
+        total: Number(d.total) || 10,
+        pct: Number(d.pct) || 0,
+        kategori: d.kategori || "-",
+        waktu: d.time || "-"
+      });
+    });
+    return items;
+  }
+};
