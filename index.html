@@ -1783,26 +1783,29 @@
         return true;
       }
 
+      let isRegisteringTeacher = false;
+
       async function updateFirebaseTeacherUI(user) {
         if (!fbSignedOutBox || !fbSignedInBox) return;
+        if (isRegisteringTeacher) return;
         if (user) {
           fbSignedOutBox.classList.add("hidden");
           fbSignedOutBox.style.display = "none";
           fbSignedInBox.classList.remove("hidden");
           fbSignedInBox.style.display = "flex";
           if (fbUserEmailEl) fbUserEmailEl.textContent = user.email || user.displayName || "Guru Terverifikasi";
-          if (teacherNameInp && !teacherNameInp.value && user.displayName) {
-            teacherNameInp.value = user.displayName;
-          }
           if (legacyPassGroup) legacyPassGroup.classList.add("hidden");
           if (fbAuthStatusEl) fbAuthStatusEl.textContent = "";
           errorBox.classList.remove("show");
 
-          // Otomatis muat profil guru tersimpan dari Firestore agar tidak perlu isi data ulang!
+          // Otomatis muat profil guru tersimpan dari Firestore / cache lokal agar tidak perlu isi data ulang!
           if (window.FirebaseWudhu && typeof window.FirebaseWudhu.getTeacherProfile === "function") {
             const savedProf = await window.FirebaseWudhu.getTeacherProfile();
             const applied = applySavedProfileToForm(savedProf);
             if (!applied) {
+              if (teacherNameInp && !teacherNameInp.value && user.displayName) {
+                teacherNameInp.value = user.displayName;
+              }
               if (fbSavedCard) {
                 fbSavedCard.classList.add("hidden");
                 fbSavedCard.style.display = "none";
@@ -1891,9 +1894,11 @@
           regErrEl.textContent = "";
           regSubmitBtn.disabled = true;
           regSubmitBtn.textContent = "⏳ Mendaftarkan & Menyimpan Profil...";
+          isRegisteringTeacher = true;
 
           const res = await window.FirebaseWudhu.registerWithEmail(rEmail, rPass);
           if (!res.ok) {
+            isRegisteringTeacher = false;
             regSubmitBtn.disabled = false;
             regSubmitBtn.textContent = "✅ Daftar & Simpan Data Guru";
             regErrEl.textContent = "⚠️ " + res.error;
@@ -1909,6 +1914,17 @@
             level: rLevel
           });
 
+          isRegisteringTeacher = false;
+          if (fbSignedOutBox) {
+            fbSignedOutBox.classList.add("hidden");
+            fbSignedOutBox.style.display = "none";
+          }
+          if (fbSignedInBox) {
+            fbSignedInBox.classList.remove("hidden");
+            fbSignedInBox.style.display = "flex";
+          }
+          if (fbUserEmailEl) fbUserEmailEl.textContent = rEmail;
+          if (legacyPassGroup) legacyPassGroup.classList.add("hidden");
           applySavedProfileToForm({ name: rName, school: rSchool, kelas: rKelasFull, level: rLevel });
           regSubmitBtn.disabled = false;
           regSubmitBtn.textContent = "✅ Daftar & Simpan Data Guru";

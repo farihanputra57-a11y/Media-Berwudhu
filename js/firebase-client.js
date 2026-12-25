@@ -78,6 +78,28 @@ function normalizeSession(raw) {
   return "Posttest";
 }
 
+const LOCAL_TEACHER_CACHE_KEY = "adab_wudhu_teacher_profiles_v1";
+
+function readLocalTeacherProfile(uid, email) {
+  try {
+    const map = JSON.parse(localStorage.getItem(LOCAL_TEACHER_CACHE_KEY) || "{}");
+    const emailKey = String(email || "").trim().toLowerCase();
+    return (uid && map[uid]) || (emailKey && map[emailKey]) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeLocalTeacherProfile(uid, email, prof) {
+  try {
+    const map = JSON.parse(localStorage.getItem(LOCAL_TEACHER_CACHE_KEY) || "{}");
+    if (uid) map[uid] = prof;
+    const emailKey = String(email || "").trim().toLowerCase();
+    if (emailKey) map[emailKey] = prof;
+    localStorage.setItem(LOCAL_TEACHER_CACHE_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
 window.FirebaseWudhu = {
   projectId: firebaseConfig.projectId,
   ready: readyPromise,
@@ -120,29 +142,44 @@ window.FirebaseWudhu = {
   },
   async getTeacherProfile() {
     if (!auth.currentUser) return null;
+    const uid = auth.currentUser.uid;
+    const email = auth.currentUser.email || "";
     try {
-      const snap = await getDoc(doc(db, "teachers", auth.currentUser.uid));
-      return snap.exists() ? snap.data() : null;
+      const snap = await getDoc(doc(db, "teachers", uid));
+      if (snap.exists()) {
+        const data = snap.data();
+        writeLocalTeacherProfile(uid, email, data);
+        return data;
+      }
     } catch (err) {
-      console.warn("[FirebaseWudhu] getTeacherProfile error:", err);
-      return null;
+      console.warn("[FirebaseWudhu] getTeacherProfile Firestore error:", err);
     }
+    // Fallback ke cache lokal jika belum sempat tersinkron ke Firestore
+    const localProf = readLocalTeacherProfile(uid, email);
+    if (localProf && localProf.school && localProf.kelas) {
+      // Sinkronkan ulang ke Firestore di latar belakang
+      this.saveTeacherProfile(localProf).catch(() => {});
+      return localProf;
+    }
+    return null;
   },
   async saveTeacherProfile({ name, school, kelas, level }) {
     if (!auth.currentUser) return { ok: false, error: "Belum login Firebase." };
+    const uid = auth.currentUser.uid;
+    const email = String(auth.currentUser.email || "");
+    const cleanData = {
+      name: String(name || auth.currentUser.displayName || "Guru PAI").trim().slice(0, 100),
+      email,
+      school: String(school || "").trim(),
+      kelas: String(kelas || "").trim().toUpperCase().slice(0, 10),
+      level: level === "smp" ? "smp" : "sd"
+    };
+    writeLocalTeacherProfile(uid, email, cleanData);
     try {
-      await setDoc(
-        doc(db, "teachers", auth.currentUser.uid),
-        {
-          name: String(name || auth.currentUser.displayName || "Guru PAI").trim().slice(0, 100),
-          email: String(auth.currentUser.email || ""),
-          school: String(school || "").trim(),
-          kelas: String(kelas || "").trim().slice(0, 10),
-          level: level === "smp" ? "smp" : "sd",
-          updatedAt: serverTimestamp()
-        },
-        { merge: true }
-      );
+      await setDoc(doc(db, "teachers", uid), {
+        ...cleanData,
+        updatedAt: serverTimestamp()
+      });
       return { ok: true };
     } catch (err) {
       console.warn("[FirebaseWudhu] saveTeacherProfile error:", err);
