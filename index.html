@@ -623,6 +623,7 @@
     #fb-auth-signed-out.hidden,
     #fb-auth-signed-in.hidden,
     #fb-saved-profile-card.hidden,
+    #fb-complete-profile-hint.hidden,
     #teacher-manual-form.hidden,
     #fb-register-modal.hidden {
       display: none !important;
@@ -1105,6 +1106,9 @@
           </div>
 
           <div class="form-grid" id="teacher-manual-form" style="margin-bottom:0">
+            <div id="fb-complete-profile-hint" class="hidden" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:10px;padding:8px 11px;font-size:12px;margin-bottom:10px;line-height:1.4;">
+              ℹ️ <strong>Lengkapi Data 1 Kali Saja:</strong> Profil untuk akun ini belum tersimpan. Isi data di bawah lalu klik <strong>Masuk Mode Mengajar Guru</strong> — mulai login berikutnya, data Anda otomatis terisi tanpa perlu mengetik ulang.
+            </div>
             <div class="form-row-2">
               <div class="field-group">
                 <label for="portal-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
@@ -1741,6 +1745,7 @@
       const fbSavedNameEl = document.getElementById("fb-saved-name");
       const fbSavedMetaEl = document.getElementById("fb-saved-meta");
       const fbEditProfileBtn = document.getElementById("btn-fb-edit-profile");
+      const fbCompleteHint = document.getElementById("fb-complete-profile-hint");
       const teacherManualForm = document.getElementById("teacher-manual-form");
 
       // Elemen Pop-up Daftar Akun Guru Baru
@@ -1810,7 +1815,10 @@
                 fbSavedCard.classList.add("hidden");
                 fbSavedCard.style.display = "none";
               }
+              if (fbCompleteHint) fbCompleteHint.classList.remove("hidden");
               if (teacherManualForm) teacherManualForm.classList.remove("hidden");
+            } else {
+              if (fbCompleteHint) fbCompleteHint.classList.add("hidden");
             }
           }
         } else {
@@ -1822,6 +1830,7 @@
             fbSavedCard.classList.add("hidden");
             fbSavedCard.style.display = "none";
           }
+          if (fbCompleteHint) fbCompleteHint.classList.add("hidden");
           if (teacherManualForm) teacherManualForm.classList.remove("hidden");
           if (legacyPassGroup) legacyPassGroup.classList.remove("hidden");
         }
