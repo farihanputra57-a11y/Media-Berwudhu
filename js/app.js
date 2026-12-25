@@ -2057,9 +2057,16 @@
     const qSesi = (params.get("sesi") || "Posttest").trim();
     const qGuru = params.get("guru") === "1";
 
+    // Ambil email tersimpan dari sessionStorage agar tidak hilang saat berpindah halaman via URL params
+    let savedSession = null;
+    try {
+      savedSession = JSON.parse(sessionStorage.getItem(PROFILE_KEY) || "null");
+    } catch (e) {}
+
     if (qNama && qSekolah && qKelas) {
       state.studentProfile = {
         name: qNama,
+        email: (savedSession && savedSession.email) || "",
         school: qSekolah,
         kelas: qKelas,
         sesi: qSesi,
@@ -2075,16 +2082,16 @@
     }
 
     try {
-      const saved = JSON.parse(sessionStorage.getItem(PROFILE_KEY) || "null");
-      if (saved && saved.name && saved.school && saved.kelas) {
+      if (savedSession && savedSession.name && savedSession.school && savedSession.kelas) {
         state.studentProfile = {
-          name: String(saved.name).trim(),
-          school: String(saved.school).trim(),
-          kelas: String(saved.kelas).trim(),
-          sesi: String(saved.sesi || "Posttest").trim(),
+          name: String(savedSession.name).trim(),
+          email: String(savedSession.email || "").trim(),
+          school: String(savedSession.school).trim(),
+          kelas: String(savedSession.kelas).trim(),
+          sesi: String(savedSession.sesi || "Posttest").trim(),
           level: state.level,
           levelLabel: state.level === "smp" ? "SMP/MTs" : "SD/MI",
-          isTeacher: Boolean(saved.isTeacher)
+          isTeacher: Boolean(savedSession.isTeacher)
         };
         installBackButtonLock();
         return true;
@@ -2735,9 +2742,9 @@
           <div class="live-rekap-filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#f0fdf9;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
             <div>
               <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🔥 Sumber Database</label>
-              <select id="lr-source-sel" class="select-input select-sm">
-                <option value="firebase">🔥 Firebase Firestore (Real-Time)</option>
-                <option value="sheets">📊 Google Sheets (${isAdmin ? "8 Tab" : `Tab ${escapeHtml(defaultSchool)}`})</option>
+              <select id="lr-source-sel" class="select-input select-sm" ${isAdmin ? "" : "disabled"}>
+                <option value="firebase" selected>🔥 Firebase Firestore (Real-Time)</option>
+                ${isAdmin ? `<option value="sheets">📊 Google Sheets (8 Tab)</option>` : ""}
               </select>
             </div>
             <div>
@@ -2801,10 +2808,9 @@
     let cachedRows = [];
     let lastFilteredRows = [];
 
-    // Default sumber ke Firebase jika guru sudah login Firebase Auth, atau Sheets jika masuk dengan sandi cadangan
+    // Default sumber selalu Firebase Firestore (aman & terproteksi per sekolah)
     if (sourceSel) {
-      const hasFbUser = Boolean(window.FirebaseWudhu && window.FirebaseWudhu.getCurrentUser());
-      sourceSel.value = hasFbUser ? "firebase" : "sheets";
+      sourceSel.value = "firebase";
     }
 
     const populateClassOptions = (keepCurrent = false) => {
@@ -3014,8 +3020,34 @@
     });
   }
 
-  // ==================== BOOT ====================
+  // ==================== BOOT & VERIFIKASI SESI MODE GURU ====================
   if (!loadStudentProfile()) return;
+
+  // Cegah bypass Mode Guru via URL (?guru=1) tanpa sesi login Firebase Auth yang valid
+  if (isTeacherSession()) {
+    const verifyTeacherAuth = async () => {
+      let tries = 0;
+      while (!window.FirebaseWudhu && tries < 30) {
+        await new Promise((r) => setTimeout(r, 100));
+        tries++;
+      }
+      if (!window.FirebaseWudhu) return;
+      await window.FirebaseWudhu.ready;
+      const fbUser = window.FirebaseWudhu.getCurrentUser();
+      if (!fbUser) {
+        try { sessionStorage.removeItem(PROFILE_KEY); } catch (e) {}
+        window.location.replace("../");
+        return;
+      }
+      if (state.studentProfile && fbUser.email && state.studentProfile.email !== fbUser.email) {
+        state.studentProfile.email = fbUser.email;
+        try { sessionStorage.setItem(PROFILE_KEY, JSON.stringify(state.studentProfile)); } catch (e) {}
+        renderHome();
+      }
+    };
+    verifyTeacherAuth();
+  }
+
   loadState();
   syncLevelUI();
   syncStudentProfileUI();

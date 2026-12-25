@@ -1109,15 +1109,9 @@
             <div id="fb-complete-profile-hint" class="hidden" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:10px;padding:8px 11px;font-size:12px;margin-bottom:10px;line-height:1.4;">
               ℹ️ <strong>Lengkapi Data 1 Kali Saja:</strong> Profil untuk akun ini belum tersimpan. Isi data di bawah lalu klik <strong>Masuk Mode Mengajar Guru</strong> — mulai login berikutnya, data Anda otomatis terisi tanpa perlu mengetik ulang.
             </div>
-            <div class="form-row-2">
-              <div class="field-group">
-                <label for="portal-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
-                <input type="text" id="portal-teacher-name" class="field-input" placeholder="Contoh: Ust. Farihan, S.Pd.I" autocomplete="off" />
-              </div>
-              <div class="field-group" id="legacy-teacher-pass-group">
-                <label for="portal-teacher-pass">Kode Sekolah (Opsional jika sudah login)</label>
-                <input type="password" id="portal-teacher-pass" class="field-input" placeholder="Opsional / sandi cadangan" autocomplete="off" />
-              </div>
+            <div class="field-group">
+              <label for="portal-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
+              <input type="text" id="portal-teacher-name" class="field-input" placeholder="Contoh: Ust. Farihan, S.Pd.I" autocomplete="off" />
             </div>
             <div class="field-group">
               <label for="portal-teacher-school">Pilih Sekolah / Madrasah Mitra Resmi <span class="req">*</span></label>
@@ -1676,16 +1670,29 @@
 
         merged.sort((a, b) => a.localeCompare(b, "id"));
 
+        rosterSelect.textContent = "";
         if (merged.length > 0) {
-          let opts = `<option value="">-- Pilih Nama Anda (${merged.length} siswa terdaftar di ${kelas}) --</option>`;
+          const defOpt = document.createElement("option");
+          defOpt.value = "";
+          defOpt.textContent = `-- Pilih Nama Anda (${merged.length} siswa terdaftar di ${kelas}) --`;
+          rosterSelect.appendChild(defOpt);
           merged.forEach((n) => {
-            opts += `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`;
+            const opt = document.createElement("option");
+            opt.value = n;
+            opt.textContent = n;
+            rosterSelect.appendChild(opt);
           });
-          opts += `<option value="__NEW__">➕ Nama saya belum ada di daftar (Ketik Nama Baru)</option>`;
-          rosterSelect.innerHTML = opts;
+          const newOpt = document.createElement("option");
+          newOpt.value = "__NEW__";
+          newOpt.textContent = "➕ Nama saya belum ada di daftar (Ketik Nama Baru)";
+          rosterSelect.appendChild(newOpt);
           nameManualGroup.classList.add("hidden");
         } else {
-          rosterSelect.innerHTML = `<option value="__NEW__" selected>Belum ada siswa terdaftar di ${school} (${kelas}) — Ketik nama Anda di bawah</option>`;
+          const emptyOpt = document.createElement("option");
+          emptyOpt.value = "__NEW__";
+          emptyOpt.selected = true;
+          emptyOpt.textContent = `Belum ada siswa terdaftar di ${school} (${kelas}) — Ketik nama Anda di bawah`;
+          rosterSelect.appendChild(emptyOpt);
           nameManualGroup.classList.remove("hidden");
         }
       }
@@ -2021,20 +2028,14 @@
 
         if (isTeacherMode) {
           const fbUser = window.FirebaseWudhu ? window.FirebaseWudhu.getCurrentUser() : null;
-          const tName = (teacherNameInp.value || (fbUser && fbUser.displayName) || "").trim();
-          const tPass = (teacherPassInp ? teacherPassInp.value : "").trim();
+          if (!fbUser) {
+            return showError("Silakan login terlebih dahulu menggunakan Akun Google atau Email Guru di atas.", fbGoogleBtn);
+          }
+          const tName = (teacherNameInp.value || fbUser.displayName || "").trim();
           const tSchool = (teacherSchoolInp.value || "").trim();
           const tGrade = (teacherClassInp.value || "").trim();
           const tLokal = (teacherLokalInp ? teacherLokalInp.value : "").trim();
           if (!tName) return showError("Mohon isi Nama Lengkap Guru terlebih dahulu.", teacherNameInp);
-          if (!fbUser) {
-            if (!tPass) {
-              return showError("Silakan login menggunakan Akun Google / Email Guru di atas (atau masukkan sandi cadangan).", fbGoogleBtn);
-            }
-            if (tPass !== "guruhebat" && tPass !== "guru hebat") {
-              return showError("Kata Sandi Mode Guru salah! Gunakan Login Google/Email Guru di atas.", teacherPassInp);
-            }
-          }
           if (!tSchool || !AUTHORIZED_SCHOOLS[tSchool]) {
             return showError("Akses ditolak! Hanya guru dari sekolah mitra resmi yang terdaftar yang dapat masuk.", teacherSchoolInp);
           }
@@ -2172,7 +2173,6 @@
           cleanTitle: "Modul Ajar & Materi Pembelajaran Tingkat SD / MI (Kelas IV, V & VI)",
           filename: "Modul_Ajar_Adab_Wudhu_SD_MI.pdf",
           wordFilename: "Modul_Ajar_Adab_Wudhu_SD_MI.doc",
-          githubUrl: "https://github.com/farihanputra57-a11y/Media-Berwudhu/blob/main/Modul_SD_MI.md",
           html: `
             <h2>A. Identitas Modul &amp; Tujuan Pembelajaran (SD / MI)</h2>
             <ul>
@@ -2269,7 +2269,6 @@
           cleanTitle: "Modul Ajar & Pendalaman Fikih Tingkat SMP / MTs (Kelas VII)",
           filename: "Modul_Ajar_Adab_Wudhu_SMP_MTs.pdf",
           wordFilename: "Modul_Ajar_Adab_Wudhu_SMP_MTs.doc",
-          githubUrl: "https://github.com/farihanputra57-a11y/Media-Berwudhu/blob/main/Modul_SMP_MTs.md",
           html: `
             <h2>A. Identitas Modul &amp; Capaian Pembelajaran (SMP / MTs)</h2>
             <ul>

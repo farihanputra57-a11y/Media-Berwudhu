@@ -243,12 +243,16 @@ window.FirebaseWudhu = {
       const cleanScore = Math.max(0, Math.min(100, parseInt(score, 10) || 0));
       const cleanTotal = Math.max(1, Math.min(100, parseInt(total, 10) || 10));
       const cleanPct = Math.max(0, Math.min(100, parseInt(pct, 10) || Math.round((cleanScore / cleanTotal) * 100)));
+      const cleanSession = normalizeSession(studentSession);
+      const cleanName = String(studentName || "Siswa").trim().slice(0, 100);
+      const cleanSchool = String(studentSchool || "").trim();
+      const cleanClass = String(studentClass || "").trim().toUpperCase().slice(0, 8);
       const payload = {
         level: level === "SMP/MTs" ? "SMP/MTs" : "SD/MI",
-        studentName: String(studentName || "Siswa").trim().slice(0, 100),
-        studentSchool: String(studentSchool || "").trim(),
-        studentClass: String(studentClass || "").trim().toUpperCase().slice(0, 8),
-        studentSession: normalizeSession(studentSession),
+        studentName: cleanName,
+        studentSchool: cleanSchool,
+        studentClass: cleanClass,
+        studentSession: cleanSession,
         score: cleanScore,
         total: cleanTotal,
         pct: cleanPct,
@@ -256,6 +260,20 @@ window.FirebaseWudhu = {
         time: String(time || new Date().toLocaleString("id-ID")).slice(0, 60),
         createdAt: serverTimestamp()
       };
+
+      // Anti-duplikasi untuk Pretest & Posttest: 1 siswa hanya tercatat 1 kali per sesi agar N-Gain valid
+      if (cleanSession === "Pretest" || cleanSession === "Posttest") {
+        const nameSlug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+        const docId = `${cleanSchool}_${cleanClass}_${nameSlug}_${cleanSession}`.slice(0, 140);
+        try {
+          await setDoc(doc(db, "quiz_results", docId), payload);
+          return { ok: true, id: docId };
+        } catch (err) {
+          // Jika ditolak karena dokumen sudah ada (update: false), berarti sesi siswa sudah tercatat sebelumnya
+          return { ok: true, id: docId, duplicatePrevented: true };
+        }
+      }
+
       const ref = await addDoc(collection(db, "quiz_results"), payload);
       return { ok: true, id: ref.id };
     } catch (err) {

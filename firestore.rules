@@ -10,7 +10,7 @@ rules_version = '2';
 // Document ID: auto-generated {docId}
 // Access:
 //   - create: Public (unauthenticated students) with strict schema & value validation
-//   - read (get, list): Authenticated teachers only (supports school/createdAt queries)
+//   - read (get, list): Verified researcher/admin (all schools) or registered partner school teachers (own school only; supports studentSchool/createdAt queries)
 //   - update: Denied (immutable scores for academic integrity)
 //   - delete: Verified researcher/admin only (farihanputra57@gmail.com)
 // Fields (exact required set; no extra fields allowed):
@@ -79,6 +79,13 @@ service cloud.firestore {
         'email_verified' in request.auth.token &&
         request.auth.token.email == 'farihanputra57@gmail.com' &&
         request.auth.token.email_verified == true;
+    }
+
+    // Check if the authenticated user is a registered teacher for the given partner school
+    function isTeacherOfSchool(school) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.school == school;
     }
 
     // Validate that all required fields exist on the incoming document
@@ -171,8 +178,8 @@ service cloud.firestore {
 
     // Student quiz submissions (Pretest, Posttest, Latihan)
     match /quiz_results/{docId} {
-      // Authenticated teachers can read/query results
-      allow read: if isAuthenticated();
+      // Verified researcher/admin can read all schools; partner teachers can only read their registered school
+      allow read: if isAdmin() || isTeacherOfSchool(resource.data.studentSchool);
 
       // Students (unauthenticated) may submit new quiz results with strict validation
       allow create: if isValidQuizResult(request.resource.data);
