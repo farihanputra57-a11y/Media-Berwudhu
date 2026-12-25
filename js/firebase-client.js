@@ -263,6 +263,33 @@ window.FirebaseWudhu = {
       return { ok: false, error: err && err.message };
     }
   },
+  async fetchAllQuizResults() {
+    if (!auth.currentUser) {
+      throw new Error("Silakan login menggunakan Akun Admin untuk membaca seluruh data Firestore.");
+    }
+    const q = query(collection(db, "quiz_results"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    const items = [];
+    let idx = 1;
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      items.push({
+        id: docSnap.id,
+        no: idx++,
+        level: d.level || "-",
+        name: d.studentName || "-",
+        school: d.studentSchool || "-",
+        kelas: String(d.studentClass || "-").toUpperCase(),
+        sesi: d.studentSession || "Posttest",
+        score: Number(d.score) || 0,
+        total: Number(d.total) || 10,
+        pct: Number(d.pct) || 0,
+        kategori: d.kategori || "-",
+        waktu: d.time || "-"
+      });
+    });
+    return items;
+  },
   async fetchQuizResultsBySchool(schoolName) {
     if (!auth.currentUser) {
       throw new Error("Silakan login menggunakan Akun Guru (Google / Email) untuk membaca data Firestore.");

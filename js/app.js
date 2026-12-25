@@ -146,6 +146,16 @@
     }).length;
   }
 
+  const ADMIN_RESEARCHER_EMAIL = "farihanputra57@gmail.com";
+  function isResearcherAdmin() {
+    const profEmail = String((state.studentProfile && state.studentProfile.email) || "").trim().toLowerCase();
+    const fbUser = window.FirebaseWudhu && typeof window.FirebaseWudhu.getCurrentUser === "function"
+      ? window.FirebaseWudhu.getCurrentUser()
+      : null;
+    const fbEmail = String((fbUser && fbUser.email) || "").trim().toLowerCase();
+    return profEmail === ADMIN_RESEARCHER_EMAIL || fbEmail === ADMIN_RESEARCHER_EMAIL;
+  }
+
   function isTeacherSession() {
     return Boolean(state.studentProfile && state.studentProfile.isTeacher);
   }
@@ -382,15 +392,18 @@
       if (kinBtn) kinBtn.textContent = "✋ Demonstrasi Kinestetik";
 
       if (progBox) {
+        const isAdmin = isResearcherAdmin();
+        const schoolLabel = escapeHtml(prof.school || "-");
+        const kelasLabel = escapeHtml(prof.kelas || "-");
         progBox.innerHTML = `
           <div class="teacher-hero-card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(254,243,199,0.22);border:1px solid rgba(253,230,138,0.55);color:#fef3c7;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;width:fit-content;">
-              👨‍🏫 IDENTITAS PENGAJAR (MODE GURU)
+            <div style="display:inline-flex;align-items:center;gap:6px;background:${isAdmin ? "rgba(167,243,208,0.24)" : "rgba(254,243,199,0.22)"};border:1px solid ${isAdmin ? "rgba(110,231,183,0.65)" : "rgba(253,230,138,0.55)"};color:${isAdmin ? "#d1fae5" : "#fef3c7"};padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;width:fit-content;">
+              ${isAdmin ? "👑 MODE PENELITI / ADMIN (AKSES PENUH 8 SEKOLAH)" : "👨‍🏫 IDENTITAS PENGAJAR (MODE GURU)"}
             </div>
             <div style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#ffffff;">
               <div><span style="opacity:0.8">Nama Guru:</span> <strong>${escapeHtml(prof.name || "Guru Pengajar")}</strong></div>
-              <div><span style="opacity:0.8">Sekolah / Madrasah:</span> <strong>${escapeHtml(prof.school || "-")}</strong></div>
-              <div><span style="opacity:0.8">Kelas Diajar:</span> <strong>${escapeHtml(prof.kelas || "-")}</strong></div>
+              <div><span style="opacity:0.8">Sekolah / Madrasah:</span> <strong>${schoolLabel}</strong></div>
+              <div><span style="opacity:0.8">Kelas Diajar:</span> <strong>${kelasLabel}</strong></div>
               <div><span style="opacity:0.8">Jenjang Materi:</span> <strong>${state.level === "smp" ? "SMP / MTs" : "SD / MI"}</strong></div>
             </div>
             <div style="font-size:12px;color:#d1fae5;line-height:1.45;">
@@ -398,11 +411,15 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button type="button" id="btn-open-live-rekap" class="btn btn-sm" style="flex:1 1 100%;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1c1917;border:1px solid #fde68a;font-weight:800;border-radius:10px;padding:10px 12px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.18);">
-                📊 Filter Rekap &amp; Analisis N-Gain (Live di Web)
+                ${isAdmin ? "📊 Rekap Nilai &amp; Analisis N-Gain (Semua 8 Sekolah)" : `📊 Rekap Nilai &amp; N-Gain (${schoolLabel} • Kelas ${kelasLabel})`}
               </button>
-              <a href="${TEACHER_SHEETS_VIEW_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="flex:1;min-width:155px;background:rgba(254,243,199,0.92);color:#92400e;border:1px solid #fcd34d;font-weight:800;text-align:center;text-decoration:none;border-radius:10px;padding:8px 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
-                📗 Buka Google Sheets (Viewer)
-              </a>
+              ${
+                isAdmin
+                  ? `<a href="${TEACHER_SHEETS_VIEW_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="flex:1;min-width:155px;background:rgba(254,243,199,0.92);color:#92400e;border:1px solid #fcd34d;font-weight:800;text-align:center;text-decoration:none;border-radius:10px;padding:8px 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+                      📗 Buka Google Sheets Lengkap (8 Tab)
+                    </a>`
+                  : ""
+              }
               <button type="button" id="btn-open-rubric" class="btn btn-sm" style="flex:1;min-width:155px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;font-weight:800;border-radius:10px;padding:8px 10px;cursor:pointer;">
                 📋 Rubrik Observasi Praktik
               </button>
@@ -2672,12 +2689,20 @@
     if (modal) modal.remove();
 
     const prof = state.studentProfile || {};
+    const isAdmin = isResearcherAdmin();
     const defaultSchool = SCHOOL_TABS_META.find((m) => m.school.toUpperCase() === String(prof.school || "").toUpperCase())
       ? prof.school
       : state.level === "smp"
       ? "SMPN 1"
       : "SDN 1";
     const defaultClass = (prof.kelas && prof.kelas !== "-" ? String(prof.kelas).toUpperCase() : "Semua Kelas");
+
+    const schoolOptionsHtml = isAdmin
+      ? `<option value="__ALL__">🌐 Semua 8 Sekolah (Rekap Gabungan)</option>` +
+        SCHOOL_TABS_META.map((m) => `<option value="${m.school}" ${m.school === defaultSchool ? "selected" : ""}>${m.school} (${m.level})</option>`).join("")
+      : SCHOOL_TABS_META.filter((m) => m.school === defaultSchool)
+          .map((m) => `<option value="${m.school}" selected>${m.school} (${m.level}) — Sekolah Anda</option>`)
+          .join("");
 
     modal = document.createElement("div");
     modal.id = "live-rekap-modal-backdrop";
@@ -2688,8 +2713,16 @@
       <div class="guide-modal-card rubric-modal-card live-rekap-modal-card" style="max-width:940px;">
         <div class="guide-modal-head">
           <div>
-            <h3>📊 Panel Filter Rekap Nilai &amp; Analisis N-Gain (Firebase Firestore &amp; Google Sheets)</h3>
-            <small style="color:#475569;font-size:12px;">Memungkinkan Guru memfilter Kelas &amp; Sesi, melihat <strong>N-Gain Hake</strong> real-time dari <strong>Firebase Firestore</strong> maupun <strong>Google Sheets</strong>, serta mengekspor CSV/PDF.</small>
+            <h3>${
+              isAdmin
+                ? "👑 Panel Rekap Nilai &amp; Analisis N-Gain — Akses Penuh Peneliti (8 Sekolah)"
+                : `📊 Rekap Nilai &amp; Analisis N-Gain — ${escapeHtml(defaultSchool)} (Kelas ${escapeHtml(defaultClass)})`
+            }</h3>
+            <small style="color:#475569;font-size:12px;">${
+              isAdmin
+                ? "Mode Peneliti aktif: Bapak dapat mengakses seluruh 8 sekolah mitra, memfilter kelas &amp; sesi, serta mengekspor CSV/PDF gabungan."
+                : `Data otomatis difilter khusus untuk <strong>${escapeHtml(defaultSchool)} — Kelas ${escapeHtml(defaultClass)}</strong> agar Bapak/Ibu Guru tidak bingung mencari tab sekolah.`
+            }</small>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-soft btn-sm" id="btn-refresh-live-rekap">🔄 Segarkan</button>
@@ -2704,18 +2737,18 @@
               <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🔥 Sumber Database</label>
               <select id="lr-source-sel" class="select-input select-sm">
                 <option value="firebase">🔥 Firebase Firestore (Real-Time)</option>
-                <option value="sheets">📊 Google Sheets (Backup 8 Tab)</option>
+                <option value="sheets">📊 Google Sheets (${isAdmin ? "8 Tab" : `Tab ${escapeHtml(defaultSchool)}`})</option>
               </select>
             </div>
             <div>
-              <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🏫 Pilih Sekolah / Tab Rekap</label>
-              <select id="lr-school-sel" class="select-input select-sm">
-                ${SCHOOL_TABS_META.map((m) => `<option value="${m.school}" ${m.school === defaultSchool ? "selected" : ""}>${m.school} (${m.level})</option>`).join("")}
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🏫 Sekolah / Madrasah</label>
+              <select id="lr-school-sel" class="select-input select-sm" ${isAdmin ? "" : "disabled"}>
+                ${schoolOptionsHtml}
               </select>
             </div>
             <div>
-              <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🏷️ Filter Kelas &amp; Lokal</label>
-              <select id="lr-class-sel" class="select-input select-sm"></select>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">🏷️ Kelas &amp; Lokal</label>
+              <select id="lr-class-sel" class="select-input select-sm" ${isAdmin ? "" : "disabled"}></select>
             </div>
             <div>
               <label style="display:block;font-size:11.5px;font-weight:800;color:#065f46;margin-bottom:4px;">📝 Filter Sesi Evaluasi</label>
@@ -2775,6 +2808,18 @@
     }
 
     const populateClassOptions = (keepCurrent = false) => {
+      if (!isAdmin) {
+        classSel.innerHTML = `<option value="${defaultClass}" selected>Kelas ${defaultClass} (Kelas Anda)</option>`;
+        return;
+      }
+      if (schoolSel.value === "__ALL__") {
+        const allClasses = ["Semua Kelas", "4A", "4B", "4C", "4D", "5A", "5B", "5C", "5D", "6A", "6B", "6C", "6D", "7A", "7B", "7C", "7D"];
+        classSel.innerHTML = allClasses
+          .map((c) => `<option value="${c}">${c === "Semua Kelas" ? "Semua Kelas (8 Sekolah)" : `Kelas ${c}`}</option>`)
+          .join("");
+        classSel.value = "Semua Kelas";
+        return;
+      }
       const meta = SCHOOL_TABS_META.find((m) => m.school === schoolSel.value) || SCHOOL_TABS_META[0];
       const prevVal = keepCurrent ? classSel.value : defaultClass;
       classSel.innerHTML = meta.classes
@@ -2870,13 +2915,20 @@
 
     const loadSchoolData = async () => {
       const src = sourceSel ? sourceSel.value : "sheets";
+      const isAllSchools = isAdmin && schoolSel.value === "__ALL__";
       if (src === "firebase") {
-        statusMsg.textContent = `⏳ Mengambil data real-time ${schoolSel.value} dari Firebase Cloud Firestore...`;
+        statusMsg.textContent = isAllSchools
+          ? "⏳ Mengambil seluruh data 8 sekolah dari Firebase Cloud Firestore..."
+          : `⏳ Mengambil data real-time ${schoolSel.value} dari Firebase Cloud Firestore...`;
         try {
           if (!window.FirebaseWudhu) throw new Error("SDK Firebase belum siap.");
           await window.FirebaseWudhu.ready;
-          cachedRows = await window.FirebaseWudhu.fetchQuizResultsBySchool(schoolSel.value);
-          statusMsg.textContent = `🔥 Terhubung ke Firebase Cloud Firestore (Terproteksi Auth) • Sekolah ${schoolSel.value} (${cachedRows.length} data tersimpan).`;
+          cachedRows = isAllSchools
+            ? await window.FirebaseWudhu.fetchAllQuizResults()
+            : await window.FirebaseWudhu.fetchQuizResultsBySchool(schoolSel.value);
+          statusMsg.textContent = isAllSchools
+            ? `👑 Mode Peneliti • Menampilkan seluruh data gabungan 8 sekolah dari Firebase Firestore (${cachedRows.length} total data).`
+            : `🔥 Terhubung ke Firebase Cloud Firestore • Sekolah ${schoolSel.value}${isAdmin ? "" : ` (Khusus Kelas ${defaultClass})`} (${cachedRows.length} data tersimpan).`;
           renderFilteredTable();
         } catch (err) {
           statusMsg.textContent = `⚠️ Firebase Firestore: ${err.message} — Beralih ke sumber Google Sheets atau login Akun Guru di Halaman Awal.`;
@@ -2886,13 +2938,30 @@
         return;
       }
 
+      if (isAllSchools) {
+        statusMsg.textContent = "⏳ Mengambil data gabungan seluruh 8 tab Google Sheets...";
+        try {
+          const allLists = await Promise.all(
+            SCHOOL_TABS_META.map((m) => fetchSheetTabRows(m.school).catch(() => []))
+          );
+          cachedRows = allLists.flat();
+          statusMsg.textContent = `👑 Mode Peneliti • Gabungan 8 Tab Google Sheets berhasil dimuat (${cachedRows.length} total baris).`;
+          renderFilteredTable();
+        } catch (err) {
+          statusMsg.textContent = `⚠️ Gagal memuat gabungan Google Sheets (${err.message}).`;
+          cachedRows = [];
+          renderFilteredTable();
+        }
+        return;
+      }
+
       statusMsg.textContent = `⏳ Mengambil data real-time tab Rekap ${schoolSel.value} dari Google Sheets...`;
       try {
         cachedRows = await fetchSheetTabRows(schoolSel.value);
-        statusMsg.textContent = `✅ Terhubung ke Google Sheets (Mode Aman Pelihat/Viewer) • Menampilkan tab Rekap ${schoolSel.value} (${cachedRows.length} total baris).`;
+        statusMsg.textContent = `✅ Terhubung ke Google Sheets • Tab Rekap ${schoolSel.value}${isAdmin ? "" : ` (Difilter otomatis ke Kelas ${defaultClass})`} (${cachedRows.length} total baris sekolah).`;
         renderFilteredTable();
       } catch (err) {
-        statusMsg.textContent = `⚠️ Gagal memuat langsung dari Google Sheets (${err.message}). Silakan klik tombol Buka Google Sheets.`;
+        statusMsg.textContent = `⚠️ Gagal memuat langsung dari Google Sheets (${err.message}).`;
         cachedRows = [];
         renderFilteredTable();
       }
