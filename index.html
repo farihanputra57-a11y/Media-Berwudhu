@@ -619,7 +619,9 @@
     }
     .teacher-box.hidden,
     .student-box.hidden,
-    .field-group.hidden {
+    .field-group.hidden,
+    #fb-auth-signed-out.hidden,
+    #fb-auth-signed-in.hidden {
       display: none !important;
     }
     .teacher-note {
@@ -1624,6 +1626,7 @@
         if (!fbSignedOutBox || !fbSignedInBox) return;
         if (user) {
           fbSignedOutBox.classList.add("hidden");
+          fbSignedOutBox.style.display = "none";
           fbSignedInBox.classList.remove("hidden");
           fbSignedInBox.style.display = "flex";
           if (fbUserEmailEl) fbUserEmailEl.textContent = user.email || user.displayName || "Guru Terverifikasi";
@@ -1635,6 +1638,7 @@
           errorBox.classList.remove("show");
         } else {
           fbSignedOutBox.classList.remove("hidden");
+          fbSignedOutBox.style.display = "block";
           fbSignedInBox.classList.add("hidden");
           fbSignedInBox.style.display = "none";
           if (legacyPassGroup) legacyPassGroup.classList.remove("hidden");
