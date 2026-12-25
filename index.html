@@ -1985,6 +1985,20 @@
         if (fbLogoutBtn) {
           fbLogoutBtn.addEventListener("click", async () => {
             if (window.FirebaseWudhu) await window.FirebaseWudhu.signOutTeacher();
+            if (teacherNameInp) teacherNameInp.value = "";
+            if (teacherPassInp) teacherPassInp.value = "";
+            if (teacherSchoolInp) teacherSchoolInp.value = "";
+            if (teacherClassInp) teacherClassInp.innerHTML = `<option value="">-- Pilih Sekolah Dulu --</option>`;
+            if (teacherLokalInp) teacherLokalInp.value = "";
+            if (fbEmailInp) fbEmailInp.value = "";
+            if (fbPassInp) fbPassInp.value = "";
+            if (fbAuthStatusEl) fbAuthStatusEl.textContent = "";
+            selectedLevel = "";
+            pickSd.classList.remove("selected-sd");
+            pickSmp.classList.remove("selected-smp");
+            pickSd.setAttribute("aria-pressed", "false");
+            pickSmp.setAttribute("aria-pressed", "false");
+            errorBox.classList.remove("show");
           });
         }
       }
