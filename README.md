@@ -1,11 +1,11 @@
-# 💧 Adab Wudhu Multi-Sensory (Mazhab Syafi'i)
+# 💧 Media Berwudhu (Multi-Sensory • Mazhab Syafi'i)
 ### Media Pembelajaran Interaktif Berbasis *Multi-Sensory Digital* (Visual, Auditori & Kinestetik) untuk Meningkatkan Pemahaman dan Praktik Adab Wudhu Siswa Tingkat SD/MI & SMP/MTs
 
 ---
 
 ## 📖 Tentang Media Pembelajaran
 
-**Adab Wudhu Multi-Sensory** adalah aplikasi web pembelajaran Pendidikan Agama Islam (PAI) interaktif yang dirancang untuk menjembatani pemahaman kognitif dan ketepatan praktik psikomotorik siswa dalam melaksanakan ibadah wudhu sesuai tuntunan **Mazhab Syafi'i**.
+**Media Berwudhu** adalah aplikasi web pembelajaran Pendidikan Agama Islam (PAI) interaktif yang dirancang untuk menjembatani pemahaman kognitif dan ketepatan praktik psikomotorik siswa dalam melaksanakan ibadah wudhu sesuai tuntunan **Mazhab Syafi'i**.
 
 Media ini mengintegrasikan tiga modalitas belajar utama secara harmonis:
 1. **👁️ Visual (Anatomi & Animasi Berurutan):** Peragaan 8 segmen tata cara wudhu untuk model **Putra** dan **Putri (Berhijab)**, lengkap dengan fitur *Zoom Batas Wajib* dan penanda gerakan berurutan **`1 → 2 → 3 (→ 4)`**.
@@ -38,6 +38,6 @@ Seluruh materi, batas wajib anggota wudhu, dan indikator penilaian di dalam medi
 
 Aplikasi web interaktif serta dokumen **Modul Ajar & Materi Pembelajaran** untuk masing-masing jenjang pendidikan dapat dibuka langsung di dalam aplikasi web melalui tautan di bawah ini:
 
-- **🌐 Tautan Utama Aplikasi Web (Gerbang Siswa & Guru):** [https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/](https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/)
-- **🎒 Modul Tingkat SD / MI (Kelas IV–VI):** [https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/?modul=sd](https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/?modul=sd) — *Langsung membuka Modul Ajar & Materi SD/MI di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
-- **🎓 Modul Tingkat SMP / MTs (Kelas VII):** [https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/?modul=smp](https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/?modul=smp) — *Langsung membuka Modul Ajar & Pendalaman Fikih SMP/MTs di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
+- **🌐 Tautan Utama Aplikasi Web (Gerbang Siswa & Guru):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/](https://farihanputra57-a11y.github.io/Media-Berwudhu/)
+- **🎒 Modul Tingkat SD / MI (Kelas IV–VI):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=sd](https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=sd) — *Langsung membuka Modul Ajar & Materi SD/MI di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
+- **🎓 Modul Tingkat SMP / MTs (Kelas VII):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=smp](https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=smp) — *Langsung membuka Modul Ajar & Pendalaman Fikih SMP/MTs di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*

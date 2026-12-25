@@ -2224,7 +2224,7 @@
         </div>
       </div>
       <span class="splash-badge">${prof && prof.isTeacher ? `👨‍🏫 Mode Mengajar Guru • ${levelLabel}` : levelLabel}</span>
-      <h1 class="splash-title">${prof ? `Assalamu'alaikum, ${safeName}!` : "Adab Wudhu Multi-Sensory"}</h1>
+      <h1 class="splash-title">${prof ? `Assalamu'alaikum, ${safeName}!` : "Media Berwudhu"}</h1>
       <p class="splash-sub">${prof ? (prof.isTeacher ? `🏫 ${safeSchool} &nbsp;•&nbsp; ${safeClass}<br/>Mode Mengajar Guru Aktif (Hanya Materi Pembelajaran, Tanpa Cek Pemahaman).` : `🏫 ${safeSchool} &nbsp;•&nbsp; Kelas ${safeClass}<br/>Identitas Anda telah terkunci otomatis untuk Cek Pemahaman.`) : "Media Pembelajaran Interaktif Tata Cara &amp; Adab Berwudhu Sesuai Mazhab Syafi'i"}</p>
       <div class="splash-bar-wrap">
         <div class="splash-bar-fill" id="splash-bar-fill" style="width:${prof ? "100%" : "0%"}"></div>
@@ -2430,7 +2430,7 @@
         <div class="guide-modal-body" id="rubric-pdf-sheet" style="background:#ffffff;color:#0f172a;padding:12px 14px;">
           <div style="border-bottom:2px solid #065f46;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
             <div>
-              <div style="font-size:11px;font-weight:800;color:#0f6b56;letter-spacing:0.5px;text-transform:uppercase;">MEDIA PEMBELAJARAN ADAB WUDHU MULTI-SENSORY • MAZHAB SYAFI'I</div>
+              <div style="font-size:11px;font-weight:800;color:#0f6b56;letter-spacing:0.5px;text-transform:uppercase;">MEDIA BERWUDHU (MULTI-SENSORY • MAZHAB SYAFI'I)</div>
               <h2 style="margin:3px 0 4px;font-size:17px;color:#064e3b;">Lembar Rubrik Observasi Praktik, Ringkasan Fikih &amp; Capaian Pembelajaran</h2>
               <div style="font-size:12px;color:#334155;">Guru Pengajar: <strong>${teacherName}</strong> &nbsp;•&nbsp; Sekolah: <strong>${schoolName} (${levelLabel})</strong> &nbsp;•&nbsp; Kelas: <strong>${className}</strong></div>
             </div>

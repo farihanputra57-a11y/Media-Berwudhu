@@ -9,11 +9,11 @@
     "providers": {
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Media Adab Wudhu",
+        "oAuthBrandDisplayName": "Media Berwudhu",
         "supportEmail": "farihanputra57@gmail.com",
         "authorizedRedirectUris": [
           "https://media-adab-wudhu-uir.firebaseapp.com/__/auth/handler",
-          "https://farihanputra57-a11y.github.io/Media-Adab-Wudhu/",
+          "https://farihanputra57-a11y.github.io/Media-Berwudhu/",
           "http://localhost"
         ]
       }
