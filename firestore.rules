@@ -40,6 +40,19 @@ rules_version = '2';
 //   - level: string (required, enum: 'sd', 'smp') - Teaching level key
 //   - updatedAt: timestamp (required, == request.time) - Server update timestamp
 //
+// Collection: student_roster
+// Document ID: auto-generated {docId}
+// Access:
+//   - read (get, list): Public (unauthenticated students selecting their name by school & class)
+//   - create: Public (unauthenticated students) with strict schema & value validation
+//   - update: Denied (immutable roster entries to prevent tampering)
+//   - delete: Verified researcher/admin only (farihanputra57@gmail.com)
+// Fields (exact required set; no extra fields allowed; NO scores, NO emails):
+//   - studentName: string (required, 1..100 chars) - Student full name
+//   - studentSchool: string (required, enum: 8 official partner schools) - Partner school name
+//   - studentClass: string (required, 2..8 chars) - Student class/section (e.g., '5A', 'VII-B')
+//   - createdAt: timestamp (required, == request.time, immutable) - Server creation timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -140,6 +153,18 @@ service cloud.firestore {
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
+    function isValidRosterEntry(data) {
+      let requiredFields = [
+        'studentName', 'studentSchool', 'studentClass', 'createdAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields) &&
+        isValidString(data.studentName, 1, 100) &&
+        isValidPartnerSchool(data.studentSchool) &&
+        isValidString(data.studentClass, 2, 8) &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -170,6 +195,21 @@ service cloud.firestore {
 
       // Teacher profile deletion is disabled
       allow delete: if false;
+    }
+
+    // Non-sensitive student class roster entries (name, school, class only — no scores or emails)
+    match /student_roster/{docId} {
+      // Public read so returning students can pick their name by school & class on the login portal
+      allow read: if true;
+
+      // Public create with strict schema, type, length, and partner-school whitelist validation
+      allow create: if isValidRosterEntry(request.resource.data);
+
+      // Roster entries are immutable to prevent tampering
+      allow update: if false;
+
+      // Only the verified researcher/admin may delete roster entries
+      allow delete: if isAdmin();
     }
 
     // Default deny for all other paths

@@ -1628,23 +1628,38 @@
 
       async function refreshStudentRosterUI() {
         if (!rosterGroup || !rosterSelect || !nameManualGroup) return;
-        const sesi = sessionSel ? sessionSel.value : "Posttest";
         const school = schoolInp ? schoolInp.value : "";
         const kelas = classInp ? classInp.value : "";
 
-        // Pada sesi PRETEST: tampilkan input ketik nama baru
-        if (sesi === "Pretest" || !school || !kelas) {
+        // Jika sekolah atau kelas belum dipilih, tampilkan input ketik nama biasa
+        if (!school || !kelas) {
           rosterGroup.classList.add("hidden");
           nameManualGroup.classList.remove("hidden");
           return;
         }
 
-        // Pada sesi POSTTEST atau LATIHAN MANDIRI: muat daftar nama yang sudah terinput di kelas tersebut!
+        // Muat daftar nama siswa yang sudah terdaftar di sekolah & kelas tersebut (berlaku untuk semua sesi)
         rosterGroup.classList.remove("hidden");
-        rosterSelect.innerHTML = `<option value="">⏳ Memuat daftar nama kelas ${kelas}...</option>`;
+        rosterSelect.innerHTML = `<option value="">⏳ Memuat daftar nama terdaftar di ${school} (${kelas})...</option>`;
         nameManualGroup.classList.add("hidden");
 
         let merged = getLocalRosterNames(school, kelas).slice();
+        const addUnique = (n) => {
+          const clean = String(n || "").trim();
+          if (clean && !merged.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+            merged.push(clean);
+          }
+        };
+
+        // 1. Ambil real-time dari Firebase Firestore (student_roster)
+        if (window.FirebaseWudhu && typeof window.FirebaseWudhu.fetchStudentRosterNames === "function") {
+          try {
+            const fbNames = await window.FirebaseWudhu.fetchStudentRosterNames(school, kelas);
+            fbNames.forEach(addUnique);
+          } catch (e) {}
+        }
+
+        // 2. Gabungkan juga dari Google Sheets sebagai cadangan
         const webhookUrl = (window.WUDHU_DATA && window.WUDHU_DATA.googleSheetWebhookUrl) || "";
         if (webhookUrl) {
           try {
@@ -1653,16 +1668,13 @@
             if (resp.ok) {
               const json = await resp.json();
               if (json && Array.isArray(json.names)) {
-                json.names.forEach((n) => {
-                  if (n && !merged.some((x) => x.toLowerCase() === n.toLowerCase())) {
-                    merged.push(n);
-                  }
-                });
-                merged.sort();
+                json.names.forEach(addUnique);
               }
             }
           } catch (e) {}
         }
+
+        merged.sort((a, b) => a.localeCompare(b, "id"));
 
         if (merged.length > 0) {
           let opts = `<option value="">-- Pilih Nama Anda (${merged.length} siswa terdaftar di ${kelas}) --</option>`;
@@ -1673,7 +1685,7 @@
           rosterSelect.innerHTML = opts;
           nameManualGroup.classList.add("hidden");
         } else {
-          rosterSelect.innerHTML = `<option value="__NEW__" selected>Belum ada data Pretest di ${school} (${kelas}) — Silakan ketik nama Anda di bawah</option>`;
+          rosterSelect.innerHTML = `<option value="__NEW__" selected>Belum ada siswa terdaftar di ${school} (${kelas}) — Ketik nama Anda di bawah</option>`;
           nameManualGroup.classList.remove("hidden");
         }
       }
@@ -2078,7 +2090,7 @@
         const kelas = classInp.value.trim();
         const sesi = sessionSel ? sessionSel.value : "Posttest";
         let name = "";
-        if (sesi !== "Pretest" && rosterSelect && rosterSelect.value && rosterSelect.value !== "__NEW__") {
+        if (rosterSelect && !rosterGroup.classList.contains("hidden") && rosterSelect.value && rosterSelect.value !== "__NEW__") {
           name = rosterSelect.value.trim();
         } else {
           name = nameInp.value.trim();
@@ -2091,8 +2103,8 @@
         if (!kelas) return showError("Mohon pilih Kelas & Lokal (contoh: 4A, 5B, 6C, atau 7A) terlebih dahulu.", classInp);
         if (!name) {
           return showError(
-            sesi !== "Pretest" && !rosterGroup.classList.contains("hidden")
-              ? "Mohon pilih Nama Anda dari daftar kelas atau ketik Nama Lengkap."
+            !rosterGroup.classList.contains("hidden")
+              ? "Mohon pilih Nama Anda dari daftar kelas atau pilih 'Ketik Nama Baru'."
               : "Mohon isi Nama Lengkap Siswa terlebih dahulu.",
             nameManualGroup.classList.contains("hidden") ? rosterSelect : nameInp
           );
@@ -2102,8 +2114,16 @@
           return showError(`Sekolah ${school} khusus untuk jenjang ${requiredLvl === "smp" ? "SMP / MTs" : "SD / MI"}.`);
         }
 
-        // Simpan nama ke roster lokal kelas agar langsung tersedia saat Posttest / Latihan Mandiri
+        // Simpan nama ke roster lokal & Firebase Firestore agar siswa bisa langsung pilih nama di kunjungan berikutnya!
         saveLocalRosterName(school, kelas, name);
+        if (window.FirebaseWudhu && typeof window.FirebaseWudhu.saveStudentRosterName === "function") {
+          try {
+            await Promise.race([
+              window.FirebaseWudhu.saveStudentRosterName(school, kelas, name),
+              new Promise((resolve) => setTimeout(resolve, 1500))
+            ]);
+          } catch (e) {}
+        }
 
         const levelLabel = requiredLvl === "smp" ? "SMP/MTs" : "SD/MI";
         const profile = { name, school, kelas, sesi, level: requiredLvl, levelLabel, isTeacher: false };

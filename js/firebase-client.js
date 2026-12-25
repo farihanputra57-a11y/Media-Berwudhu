@@ -186,6 +186,47 @@ window.FirebaseWudhu = {
       return { ok: false, error: err && err.message };
     }
   },
+  async saveStudentRosterName(school, kelas, studentName) {
+    const cleanSchool = String(school || "").trim();
+    const cleanClass = String(kelas || "").trim().toUpperCase().slice(0, 8);
+    const cleanName = String(studentName || "").trim().slice(0, 100);
+    if (!cleanSchool || !cleanClass || !cleanName) return { ok: false };
+    const slug = `${cleanSchool}_${cleanClass}_${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`.slice(0, 120);
+    try {
+      await setDoc(doc(db, "student_roster", slug), {
+        studentName: cleanName,
+        studentSchool: cleanSchool,
+        studentClass: cleanClass,
+        createdAt: serverTimestamp()
+      });
+      return { ok: true };
+    } catch (err) {
+      // Jika dokumen sudah ada (aturan update: false), berarti nama sudah terdaftar di Firestore — aman diabaikan
+      return { ok: true, existed: true };
+    }
+  },
+  async fetchStudentRosterNames(school, kelas) {
+    const cleanSchool = String(school || "").trim();
+    const cleanClass = String(kelas || "").trim().toUpperCase();
+    if (!cleanSchool || !cleanClass) return [];
+    try {
+      const q = query(
+        collection(db, "student_roster"),
+        where("studentSchool", "==", cleanSchool),
+        where("studentClass", "==", cleanClass)
+      );
+      const snap = await getDocs(q);
+      const names = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data() || {};
+        if (d.studentName) names.push(String(d.studentName).trim());
+      });
+      return names.sort((a, b) => a.localeCompare(b, "id"));
+    } catch (err) {
+      console.warn("[FirebaseWudhu] fetchStudentRosterNames error:", err);
+      return [];
+    }
+  },
   async saveQuizResult({
     level,
     studentName,
