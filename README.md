@@ -38,6 +38,6 @@ Seluruh materi, batas wajib anggota wudhu, dan indikator penilaian di dalam medi
 
 Aplikasi web interaktif serta dokumen **Modul Ajar & Materi Pembelajaran** untuk masing-masing jenjang pendidikan dapat dibuka langsung di dalam aplikasi web melalui tautan di bawah ini:
 
-- **🌐 Tautan Utama Aplikasi Web (Gerbang Siswa & Guru):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/](https://farihanputra57-a11y.github.io/Media-Berwudhu/)
-- **🎒 Modul Tingkat SD / MI (Kelas IV–VI):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=sd](https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=sd) — *Langsung membuka Modul Ajar & Materi SD/MI di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
-- **🎓 Modul Tingkat SMP / MTs (Kelas VII):** [https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=smp](https://farihanputra57-a11y.github.io/Media-Berwudhu/?modul=smp) — *Langsung membuka Modul Ajar & Pendalaman Fikih SMP/MTs di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
+- **🌐 Tautan Utama Aplikasi Web (Gerbang Siswa & Guru):** [https://media-berwudhu.web.app/](https://media-berwudhu.web.app/)
+- **🎒 Modul Tingkat SD / MI (Kelas IV–VI):** [https://media-berwudhu.web.app/?modul=sd](https://media-berwudhu.web.app/?modul=sd) — *Langsung membuka Modul Ajar & Materi SD/MI di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*
+- **🎓 Modul Tingkat SMP / MTs (Kelas VII):** [https://media-berwudhu.web.app/?modul=smp](https://media-berwudhu.web.app/?modul=smp) — *Langsung membuka Modul Ajar & Pendalaman Fikih SMP/MTs di Halaman Awal Web (lengkap dengan tombol Unduh PDF Modul).*

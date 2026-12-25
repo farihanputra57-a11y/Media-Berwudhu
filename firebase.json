@@ -5,6 +5,20 @@
     "database": "(default)",
     "location": "asia-southeast2"
   },
+  "hosting": {
+    "site": "media-berwudhu",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "README.md",
+      "**/.*",
+      "**/node_modules/**",
+      "web-adab-wudhu/**"
+    ]
+  },
   "auth": {
     "providers": {
       "emailPassword": true,
@@ -13,7 +27,7 @@
         "supportEmail": "farihanputra57@gmail.com",
         "authorizedRedirectUris": [
           "https://media-adab-wudhu-uir.firebaseapp.com/__/auth/handler",
-          "https://farihanputra57-a11y.github.io/Media-Berwudhu/",
+          "https://media-berwudhu.web.app/",
           "http://localhost"
         ]
       }
