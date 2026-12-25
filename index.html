@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Media Berwudhu — Gerbang Pembelajaran (SD/MI &amp; SMP/MTs)</title>
+  <title>Media Berwudhu — Gerbang Pembelajaran Kelas IV SD/MI</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%230f6b56'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 6 C32 6 12 28 12 42 C12 53 21 60 32 60 C43 60 52 53 52 42 C52 28 32 6 32 6 Z' fill='url(%23g)'/%3E%3Cpath d='M23 39 C22 45 25 50 30 52' stroke='white' stroke-width='3.5' stroke-linecap='round' fill='none' opacity='0.75'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -961,8 +961,8 @@
             </span>
             <span>Media Berwudhu • Multi-Sensory Mazhab Syafi'i</span>
           </div>
-          <h1 id="portal-heading">Identitas &amp; Pilihan Tingkatan</h1>
-          <p id="portal-subheading">Pilih mode masuk (Siswa atau Guru), lengkapi data, lalu pilih jenjang materi.</p>
+          <h1 id="portal-heading">Identitas &amp; Mode Pembelajaran</h1>
+          <p id="portal-subheading">Khusus Siswa Kelas IV SD/MI (Aspek Kognitif, Afektif &amp; Psikomotorik) — Pilih mode masuk dan lengkapi data.</p>
         </div>
 
       <div class="mode-tabs" role="tablist" aria-label="Pilih Mode Pengguna">
@@ -1098,7 +1098,7 @@
             </div>
             <div class="form-row-2">
               <div class="field-group">
-                <label for="portal-teacher-class">Kelas Diajar (4–7) <span class="req">*</span></label>
+                <label for="portal-teacher-class" id="label-teacher-class">Kelas Diajar (Kelas 4) <span class="req">*</span></label>
                 <select id="portal-teacher-class" class="field-input">
                   <option value="">-- Pilih Sekolah Dulu --</option>
                 </select>
@@ -1117,13 +1117,13 @@
           </div>
         </div>
 
-        <span class="level-label">Pilih Tingkatan / Jenjang <span class="req">*</span></span>
-        <div class="level-grid" role="radiogroup" aria-label="Pilih Tingkatan">
+        <span class="level-label">Tingkatan / Jenjang Aktif <span class="req">*</span></span>
+        <div class="level-grid" id="portal-level-grid" role="radiogroup" aria-label="Pilih Tingkatan">
           <button type="button" class="level-card" id="pick-sd" data-level="sd" aria-pressed="false">
             <span class="lvl-check" aria-hidden="true">✓</span>
             <span class="lvl-icon">🎒</span>
-            <span class="lvl-name">SD / MI</span>
-            <span class="lvl-desc">Materi ringkas, bahasa ramah anak &amp; 10 soal tingkat dasar.</span>
+            <span class="lvl-name">SD / MI — Kelas IV</span>
+            <span class="lvl-desc">Materi tata cara &amp; adab berwudhu Mazhab Syafi'i (aspek kognitif, afektif &amp; psikomotorik) serta 10 soal kelas IV.</span>
           </button>
 
           <button type="button" class="level-card" id="pick-smp" data-level="smp" aria-pressed="false">
@@ -1244,6 +1244,12 @@
       tabStudent.addEventListener("click", () => setMode(false));
       tabTeacher.addEventListener("click", () => setMode(true));
 
+      // Mode Fokus Tesis S2 (Khusus Kelas IV SD/MI).
+      // Ubah ke false jika di masa depan (misal S3) ingin menampilkan kembali Kelas 5, 6, dan SMP/MTs.
+      // Seluruh data, folder ./smp/, dan modul SMP/MTs tetap disimpan utuh tanpa dihapus.
+      const S2_CLASS4_ONLY_MODE = true;
+      window.__S3_ARCHIVED_UI__ = [];
+
       function resetPortalForm() {
         try {
           form.reset();
@@ -1256,12 +1262,12 @@
         if (teacherSchoolInp) teacherSchoolInp.value = "";
         if (teacherClassInp) teacherClassInp.value = "";
         if (sessionSel) sessionSel.value = "Pretest";
-        selectedLevel = "";
+        selectedLevel = S2_CLASS4_ONLY_MODE ? "sd" : "";
         setMode(false);
         refreshStudentRosterUI();
-        pickSd.classList.remove("selected-sd");
+        pickSd.classList.toggle("selected-sd", selectedLevel === "sd");
         pickSmp.classList.remove("selected-smp");
-        pickSd.setAttribute("aria-pressed", "false");
+        pickSd.setAttribute("aria-pressed", selectedLevel === "sd" ? "true" : "false");
         pickSmp.setAttribute("aria-pressed", "false");
         errorBox.classList.remove("show");
       }
@@ -1407,17 +1413,44 @@
         loader.addEventListener("click", revealPortalCard);
       }
 
+      function applyClass4OnlyModeUI() {
+        if (!S2_CLASS4_ONLY_MODE) return;
+        // Arsipkan opsi SMP/MTs dari dropdown aktif (tetap tersimpan di HTML & memori untuk S3)
+        [schoolInp, teacherSchoolInp].forEach((sel) => {
+          if (!sel) return;
+          Array.from(sel.querySelectorAll("optgroup")).forEach((og) => {
+            if (/SMP|MTs|Menengah|Tsanawiyah/i.test(og.label || "")) {
+              window.__S3_ARCHIVED_UI__.push({ parentId: sel.id, node: og });
+              og.remove();
+            }
+          });
+        });
+        // Sembunyikan kartu SMP/MTs & kunci pilihan jenjang ke SD/MI Kelas IV
+        if (pickSmp) pickSmp.style.display = "none";
+        const lvlGrid = document.getElementById("portal-level-grid");
+        if (lvlGrid) lvlGrid.style.gridTemplateColumns = "1fr";
+        selectLevel("sd");
+        // Sembunyikan tombol Modul SMP/MTs di gerbang (data & ?modul=smp tetap utuh di kode)
+        const modSmpBtn = document.getElementById("btn-open-mod-smp");
+        if (modSmpBtn) modSmpBtn.style.display = "none";
+        const modSdBtn = document.getElementById("btn-open-mod-sd");
+        if (modSdBtn) modSdBtn.textContent = "🎒 Modul Ajar Kelas IV SD / MI";
+        const modWrap = document.querySelector(".module-quick-btns");
+        if (modWrap) modWrap.style.gridTemplateColumns = "1fr";
+      }
+
       function selectLevel(lvl) {
-        selectedLevel = lvl;
-        pickSd.classList.toggle("selected-sd", lvl === "sd");
-        pickSmp.classList.toggle("selected-smp", lvl === "smp");
-        pickSd.setAttribute("aria-pressed", lvl === "sd" ? "true" : "false");
-        pickSmp.setAttribute("aria-pressed", lvl === "smp" ? "true" : "false");
+        selectedLevel = S2_CLASS4_ONLY_MODE ? "sd" : lvl;
+        pickSd.classList.toggle("selected-sd", selectedLevel === "sd");
+        pickSmp.classList.toggle("selected-smp", selectedLevel === "smp");
+        pickSd.setAttribute("aria-pressed", selectedLevel === "sd" ? "true" : "false");
+        pickSmp.setAttribute("aria-pressed", selectedLevel === "smp" ? "true" : "false");
         errorBox.classList.remove("show");
       }
 
       pickSd.addEventListener("click", () => selectLevel("sd"));
       pickSmp.addEventListener("click", () => selectLevel("smp"));
+      applyClass4OnlyModeUI();
 
       function showError(msg, focusEl) {
         errorBox.textContent = "⚠️ " + msg;
@@ -1444,7 +1477,8 @@
           classSelect.innerHTML = `<option value="">-- Pilih Sekolah Dulu --</option>`;
           return;
         }
-        const grades = lvl === "sd" ? [4, 5, 6] : [7];
+        // Saat S2_CLASS4_ONLY_MODE aktif: hanya Kelas 4 (4A-4D); data kelas 5, 6, 7 tetap tersimpan untuk S3
+        const grades = S2_CLASS4_ONLY_MODE ? [4] : (lvl === "sd" ? [4, 5, 6] : [7]);
         const lokals = ["A", "B", "C", "D"];
         let html = `<option value="">-- Pilih Kelas &amp; Lokal --</option>`;
         grades.forEach((g) => {
@@ -1466,7 +1500,11 @@
           classSelect.innerHTML = `<option value="">-- Pilih Sekolah Dulu --</option>`;
           return;
         }
-        if (lvl === "sd") {
+        if (S2_CLASS4_ONLY_MODE) {
+          classSelect.innerHTML = `
+            <option value="4" selected>Kelas 4</option>
+          `;
+        } else if (lvl === "sd") {
           classSelect.innerHTML = `
             <option value="">-- Pilih Kelas --</option>
             <option value="4">Kelas 4</option>
@@ -2055,15 +2093,15 @@
 
       const MODULE_HTML_CONTENT = {
         sd: {
-          title: "🎒 Modul Ajar & Materi Pembelajaran Tingkat SD / MI (Kelas IV, V & VI)",
-          cleanTitle: "Modul Ajar & Materi Pembelajaran Tingkat SD / MI (Kelas IV, V & VI)",
+          title: "🎒 Modul Ajar & Materi Pembelajaran Kelas IV SD / MI",
+          cleanTitle: "Modul Ajar & Materi Pembelajaran Kelas IV SD / MI",
           filename: "Modul_Ajar_Adab_Wudhu_SD_MI.pdf",
           wordFilename: "Modul_Ajar_Adab_Wudhu_SD_MI.doc",
           html: `
             <h2>A. Identitas Modul &amp; Tujuan Pembelajaran (SD / MI)</h2>
             <ul>
               <li><strong>Mata Pelajaran:</strong> Pendidikan Agama Islam dan Budi Pekerti (PAI) / Fikih</li>
-              <li><strong>Jenjang / Kelas:</strong> SD / MI — Kelas IV, V, dan VI (Fase B &amp; C Kurikulum Merdeka)</li>
+              <li><strong>Jenjang / Kelas:</strong> SD / MI — Kelas IV (Fase B Kurikulum Merdeka — Aspek Kognitif, Afektif &amp; Psikomotorik)</li>
               <li><strong>Topik Utama:</strong> Tata Cara, Batas Wajib, dan Adab Berwudhu Sesuai Tuntunan Mazhab Syafi'i</li>
               <li><strong>Tujuan Pembelajaran:</strong> (1) Memahami doa awal, lafal niat, serta urutan 6 rukun dan sunnah wudhu secara tertib; (2) Mengenali batas wajib wajah, kedua tangan hingga siku, sebagian kepala, dan kedua kaki hingga mata kaki; (3) Mempraktikkan wudhu dengan keran maupun gayung secara tenang (<em>thuma'ninah</em> 3x) dan hemat air; (4) Membiasakan adab kebersihan dan doa sesudah wudhu.</li>
             </ul>
