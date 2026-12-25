@@ -18,6 +18,7 @@ import {
   where,
   orderBy,
   doc,
+  getDoc,
   setDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
@@ -116,6 +117,16 @@ window.FirebaseWudhu = {
   },
   async signOutTeacher() {
     await signOut(auth);
+  },
+  async getTeacherProfile() {
+    if (!auth.currentUser) return null;
+    try {
+      const snap = await getDoc(doc(db, "teachers", auth.currentUser.uid));
+      return snap.exists() ? snap.data() : null;
+    } catch (err) {
+      console.warn("[FirebaseWudhu] getTeacherProfile error:", err);
+      return null;
+    }
   },
   async saveTeacherProfile({ name, school, kelas, level }) {
     if (!auth.currentUser) return { ok: false, error: "Belum login Firebase." };

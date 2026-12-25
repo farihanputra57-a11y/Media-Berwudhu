@@ -621,8 +621,34 @@
     .student-box.hidden,
     .field-group.hidden,
     #fb-auth-signed-out.hidden,
-    #fb-auth-signed-in.hidden {
+    #fb-auth-signed-in.hidden,
+    #fb-saved-profile-card.hidden,
+    #teacher-manual-form.hidden,
+    #fb-register-modal.hidden {
       display: none !important;
+    }
+    .fb-reg-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .fb-reg-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 24px 54px rgba(15, 23, 42, 0.28);
+      padding: 20px 22px;
+      text-align: left;
     }
     .teacher-note {
       font-size: 0.79rem;
@@ -1064,9 +1090,19 @@
               </div>
               <button type="button" id="btn-fb-logout" style="padding:5px 10px;border-radius:8px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-weight:700;font-size:11.5px;cursor:pointer;">Keluar Akun</button>
             </div>
+
+            <!-- KARTU PROFIL GURU TERSIMPAN (OTOMATIS DARI FIRESTORE) -->
+            <div id="fb-saved-profile-card" class="hidden" style="margin-top:10px;background:#f0fdf9;border:1.5px solid #99f6e4;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="font-size:12.5px;color:#0f172a;line-height:1.45;">
+                <div style="font-weight:800;color:#065f46;" id="fb-saved-name">-</div>
+                <div style="color:#334155;" id="fb-saved-meta">-</div>
+                <div style="font-size:11.5px;color:#0f766e;margin-top:2px;">Data tersimpan otomatis — langsung klik <strong>Masuk Mode Mengajar Guru</strong> di bawah.</div>
+              </div>
+              <button type="button" id="btn-fb-edit-profile" style="padding:6px 10px;border-radius:8px;border:1px solid #0f6b56;background:#ffffff;color:#065f46;font-weight:700;font-size:11.5px;cursor:pointer;">✏️ Ubah Data</button>
+            </div>
           </div>
 
-          <div class="form-grid" style="margin-bottom:0">
+          <div class="form-grid" id="teacher-manual-form" style="margin-bottom:0">
             <div class="form-row-2">
               <div class="field-group">
                 <label for="portal-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
@@ -1165,6 +1201,81 @@
     </div>
   </main>
 
+  <!-- MODAL POP-UP DAFTAR AKUN GURU BARU (LENGKAPI SELURUH DATA SEKALI SAJA) -->
+  <div id="fb-register-modal" class="fb-reg-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-reg-title">
+    <div class="fb-reg-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+        <div>
+          <h3 id="fb-reg-title" style="margin:0;font-size:1.05rem;color:#065f46;">✨ Daftar Akun Guru Baru</h3>
+          <p style="margin:3px 0 0;font-size:12px;color:#475569;">Isi seluruh data satu kali saja. Saat login berikutnya, data Anda otomatis terisi.</p>
+        </div>
+        <button type="button" id="btn-fb-reg-close" style="border:none;background:#f1f5f9;color:#334155;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:0;">
+        <div class="field-group">
+          <label for="reg-teacher-name">Nama Lengkap Guru <span class="req">*</span></label>
+          <input type="text" id="reg-teacher-name" class="field-input" placeholder="Contoh: Ust. Farihan, S.Pd.I" autocomplete="name" />
+        </div>
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="reg-teacher-email">Email Guru <span class="req">*</span></label>
+            <input type="email" id="reg-teacher-email" class="field-input" placeholder="guru@sekolah.sch.id" autocomplete="email" />
+          </div>
+          <div class="field-group">
+            <label for="reg-teacher-pass">Kata Sandi (min. 6) <span class="req">*</span></label>
+            <input type="password" id="reg-teacher-pass" class="field-input" placeholder="Minimal 6 karakter" autocomplete="new-password" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="reg-teacher-school">Sekolah / Madrasah Mitra Resmi <span class="req">*</span></label>
+          <select id="reg-teacher-school" class="field-input">
+            <option value="">-- Pilih Sekolah Resmi --</option>
+            <optgroup label="🎒 Sekolah Dasar (SD)">
+              <option value="SDN 1">SDN 1 (SD Negeri 1)</option>
+              <option value="SDN 2">SDN 2 (SD Negeri 2)</option>
+            </optgroup>
+            <optgroup label="🕌 Madrasah Ibtidaiyah (MI)">
+              <option value="MI 1">MI 1 (Madrasah Ibtidaiyah 1)</option>
+              <option value="MI 2">MI 2 (Madrasah Ibtidaiyah 2)</option>
+            </optgroup>
+            <optgroup label="🎓 Sekolah Menengah Pertama (SMP)">
+              <option value="SMPN 1">SMPN 1 (SMP Negeri 1)</option>
+              <option value="SMPN 2">SMPN 2 (SMP Negeri 2)</option>
+            </optgroup>
+            <optgroup label="📖 Madrasah Tsanawiyah (MTs)">
+              <option value="MTs 1">MTs 1 (Madrasah Tsanawiyah 1)</option>
+              <option value="MTs 2">MTs 2 (Madrasah Tsanawiyah 2)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="reg-teacher-class">Kelas Diajar (4–7) <span class="req">*</span></label>
+            <select id="reg-teacher-class" class="field-input">
+              <option value="">-- Pilih Sekolah Dulu --</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="reg-teacher-lokal">Lokal (A–D) <span class="req">*</span></label>
+            <select id="reg-teacher-lokal" class="field-input">
+              <option value="">-- Pilih Lokal --</option>
+              <option value="A">Lokal A</option>
+              <option value="B">Lokal B</option>
+              <option value="C">Lokal C</option>
+              <option value="D">Lokal D</option>
+            </select>
+          </div>
+        </div>
+        <div id="fb-reg-error" style="font-size:12.5px;color:#b91c1c;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btn-fb-reg-submit" style="flex:1;padding:11px 14px;border-radius:11px;border:none;background:linear-gradient(135deg,#059669,#0f766e);color:#ffffff;font-weight:800;font-size:13.5px;cursor:pointer;">✅ Daftar &amp; Simpan Data Guru</button>
+          <button type="button" id="btn-fb-reg-cancel" style="padding:11px 14px;border-radius:11px;border:1.5px solid #cbd5e1;background:#ffffff;color:#334155;font-weight:700;font-size:13px;cursor:pointer;">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="js/firebase-client.js"></script>
   <script src="js/data.js"></script>
   <script src="js/audio.js"></script>
@@ -1239,6 +1350,9 @@
             : "🔒 <strong>Data terkunci otomatis:</strong> Nama, Sekolah, Kelas, dan Sesi yang diisi di sini langsung tercatat untuk <em>Cek Pemahaman</em> dan tidak dapat diubah di dalam kuis.";
         }
         errorBox.classList.remove("show");
+        if (isTeacherMode && window.FirebaseWudhu && window.FirebaseWudhu.getCurrentUser()) {
+          updateFirebaseTeacherUI(window.FirebaseWudhu.getCurrentUser());
+        }
       }
 
       tabStudent.addEventListener("click", () => setMode(false));
@@ -1621,8 +1735,53 @@
       const fbEmailRegBtn = document.getElementById("btn-fb-email-register");
       const fbLogoutBtn = document.getElementById("btn-fb-logout");
       const legacyPassGroup = document.getElementById("legacy-teacher-pass-group");
+      const fbSavedCard = document.getElementById("fb-saved-profile-card");
+      const fbSavedNameEl = document.getElementById("fb-saved-name");
+      const fbSavedMetaEl = document.getElementById("fb-saved-meta");
+      const fbEditProfileBtn = document.getElementById("btn-fb-edit-profile");
+      const teacherManualForm = document.getElementById("teacher-manual-form");
 
-      function updateFirebaseTeacherUI(user) {
+      // Elemen Pop-up Daftar Akun Guru Baru
+      const regModal = document.getElementById("fb-register-modal");
+      const regNameInp = document.getElementById("reg-teacher-name");
+      const regEmailInp = document.getElementById("reg-teacher-email");
+      const regPassInp = document.getElementById("reg-teacher-pass");
+      const regSchoolInp = document.getElementById("reg-teacher-school");
+      const regClassInp = document.getElementById("reg-teacher-class");
+      const regLokalInp = document.getElementById("reg-teacher-lokal");
+      const regErrEl = document.getElementById("fb-reg-error");
+      const regSubmitBtn = document.getElementById("btn-fb-reg-submit");
+      const regCloseBtn = document.getElementById("btn-fb-reg-close");
+      const regCancelBtn = document.getElementById("btn-fb-reg-cancel");
+
+      function applySavedProfileToForm(prof) {
+        if (!prof || !prof.school || !AUTHORIZED_SCHOOLS[prof.school]) return false;
+        if (teacherNameInp) teacherNameInp.value = prof.name || "";
+        if (teacherSchoolInp) {
+          teacherSchoolInp.value = prof.school;
+          populateTeacherGradeOptions(teacherSchoolInp, teacherClassInp);
+        }
+        const rawKelas = String(prof.kelas || "").trim().toUpperCase();
+        const mKelas = rawKelas.match(/^(\d)([A-D])$/);
+        if (mKelas) {
+          if (teacherClassInp) teacherClassInp.value = mKelas[1];
+          if (teacherLokalInp) teacherLokalInp.value = mKelas[2];
+        }
+        const lvl = AUTHORIZED_SCHOOLS[prof.school];
+        if (lvl) selectLevel(lvl);
+        if (fbSavedNameEl) fbSavedNameEl.textContent = `👨‍🏫 ${prof.name || "Guru PAI"}`;
+        if (fbSavedMetaEl) {
+          fbSavedMetaEl.textContent = `${prof.school} • Kelas ${rawKelas || "-"} (${lvl === "smp" ? "SMP / MTs" : "SD / MI"})`;
+        }
+        if (fbSavedCard) {
+          fbSavedCard.classList.remove("hidden");
+          fbSavedCard.style.display = "flex";
+        }
+        if (teacherManualForm) teacherManualForm.classList.add("hidden");
+        return true;
+      }
+
+      async function updateFirebaseTeacherUI(user) {
         if (!fbSignedOutBox || !fbSignedInBox) return;
         if (user) {
           fbSignedOutBox.classList.add("hidden");
@@ -1636,13 +1795,123 @@
           if (legacyPassGroup) legacyPassGroup.classList.add("hidden");
           if (fbAuthStatusEl) fbAuthStatusEl.textContent = "";
           errorBox.classList.remove("show");
+
+          // Otomatis muat profil guru tersimpan dari Firestore agar tidak perlu isi data ulang!
+          if (window.FirebaseWudhu && typeof window.FirebaseWudhu.getTeacherProfile === "function") {
+            const savedProf = await window.FirebaseWudhu.getTeacherProfile();
+            const applied = applySavedProfileToForm(savedProf);
+            if (!applied) {
+              if (fbSavedCard) {
+                fbSavedCard.classList.add("hidden");
+                fbSavedCard.style.display = "none";
+              }
+              if (teacherManualForm) teacherManualForm.classList.remove("hidden");
+            }
+          }
         } else {
           fbSignedOutBox.classList.remove("hidden");
           fbSignedOutBox.style.display = "block";
           fbSignedInBox.classList.add("hidden");
           fbSignedInBox.style.display = "none";
+          if (fbSavedCard) {
+            fbSavedCard.classList.add("hidden");
+            fbSavedCard.style.display = "none";
+          }
+          if (teacherManualForm) teacherManualForm.classList.remove("hidden");
           if (legacyPassGroup) legacyPassGroup.classList.remove("hidden");
         }
+      }
+
+      if (fbEditProfileBtn) {
+        fbEditProfileBtn.addEventListener("click", () => {
+          if (fbSavedCard) {
+            fbSavedCard.classList.add("hidden");
+            fbSavedCard.style.display = "none";
+          }
+          if (teacherManualForm) teacherManualForm.classList.remove("hidden");
+          if (teacherNameInp) teacherNameInp.focus();
+        });
+      }
+
+      if (regSchoolInp) {
+        regSchoolInp.addEventListener("change", () => {
+          const sch = regSchoolInp.value;
+          const lvl = AUTHORIZED_SCHOOLS[sch] || "";
+          if (!lvl) {
+            regClassInp.innerHTML = `<option value="">-- Pilih Sekolah Dulu --</option>`;
+            return;
+          }
+          regClassInp.innerHTML = lvl === "sd"
+            ? `<option value="">-- Pilih Kelas --</option><option value="4">Kelas 4</option><option value="5">Kelas 5</option><option value="6">Kelas 6</option>`
+            : `<option value="">-- Pilih Kelas --</option><option value="7" selected>Kelas 7</option>`;
+        });
+      }
+
+      function openRegisterModal() {
+        if (!regModal) return;
+        if (regEmailInp && fbEmailInp && fbEmailInp.value) regEmailInp.value = fbEmailInp.value.trim();
+        if (regPassInp && fbPassInp && fbPassInp.value) regPassInp.value = fbPassInp.value;
+        if (regErrEl) regErrEl.textContent = "";
+        regModal.classList.remove("hidden");
+        if (regNameInp) regNameInp.focus();
+      }
+      function closeRegisterModal() {
+        if (regModal) regModal.classList.add("hidden");
+      }
+      if (regCloseBtn) regCloseBtn.addEventListener("click", closeRegisterModal);
+      if (regCancelBtn) regCancelBtn.addEventListener("click", closeRegisterModal);
+      if (regModal) {
+        regModal.addEventListener("click", (ev) => {
+          if (ev.target === regModal) closeRegisterModal();
+        });
+      }
+
+      if (regSubmitBtn) {
+        regSubmitBtn.addEventListener("click", async () => {
+          if (!window.FirebaseWudhu) {
+            if (regErrEl) regErrEl.textContent = "⚠️ Layanan Firebase sedang dimuat, coba sesaat lagi.";
+            return;
+          }
+          const rName = (regNameInp && regNameInp.value || "").trim();
+          const rEmail = (regEmailInp && regEmailInp.value || "").trim();
+          const rPass = (regPassInp && regPassInp.value || "");
+          const rSchool = (regSchoolInp && regSchoolInp.value || "").trim();
+          const rGrade = (regClassInp && regClassInp.value || "").trim();
+          const rLokal = (regLokalInp && regLokalInp.value || "").trim();
+
+          if (!rName) return (regErrEl.textContent = "⚠️ Mohon isi Nama Lengkap Guru.");
+          if (!rEmail) return (regErrEl.textContent = "⚠️ Mohon isi Email Guru yang valid.");
+          if (rPass.length < 6) return (regErrEl.textContent = "⚠️ Kata sandi minimal 6 karakter.");
+          if (!rSchool || !AUTHORIZED_SCHOOLS[rSchool]) return (regErrEl.textContent = "⚠️ Mohon pilih Sekolah Mitra Resmi.");
+          if (!rGrade) return (regErrEl.textContent = "⚠️ Mohon pilih Kelas yang Diajar.");
+          if (!rLokal) return (regErrEl.textContent = "⚠️ Mohon pilih Lokal (A–D).");
+
+          regErrEl.textContent = "";
+          regSubmitBtn.disabled = true;
+          regSubmitBtn.textContent = "⏳ Mendaftarkan & Menyimpan Profil...";
+
+          const res = await window.FirebaseWudhu.registerWithEmail(rEmail, rPass);
+          if (!res.ok) {
+            regSubmitBtn.disabled = false;
+            regSubmitBtn.textContent = "✅ Daftar & Simpan Data Guru";
+            regErrEl.textContent = "⚠️ " + res.error;
+            return;
+          }
+
+          const rLevel = AUTHORIZED_SCHOOLS[rSchool];
+          const rKelasFull = `${rGrade}${rLokal}`;
+          await window.FirebaseWudhu.saveTeacherProfile({
+            name: rName,
+            school: rSchool,
+            kelas: rKelasFull,
+            level: rLevel
+          });
+
+          applySavedProfileToForm({ name: rName, school: rSchool, kelas: rKelasFull, level: rLevel });
+          regSubmitBtn.disabled = false;
+          regSubmitBtn.textContent = "✅ Daftar & Simpan Data Guru";
+          closeRegisterModal();
+        });
       }
 
       function bindFirebaseTeacherAuth() {
@@ -1684,20 +1953,7 @@
           });
         }
         if (fbEmailRegBtn) {
-          fbEmailRegBtn.addEventListener("click", async () => {
-            if (!window.FirebaseWudhu) return showError("Layanan Firebase sedang dimuat, coba sesaat lagi.");
-            const em = (fbEmailInp && fbEmailInp.value || "").trim();
-            const pw = (fbPassInp && fbPassInp.value || "");
-            if (!em || pw.length < 6) {
-              if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ Masukkan Email valid dan Kata Sandi minimal 6 karakter.";
-              return;
-            }
-            fbEmailRegBtn.disabled = true;
-            if (fbAuthStatusEl) fbAuthStatusEl.textContent = "⏳ Mendaftarkan akun guru baru...";
-            const res = await window.FirebaseWudhu.registerWithEmail(em, pw);
-            fbEmailRegBtn.disabled = false;
-            if (!res.ok && fbAuthStatusEl) fbAuthStatusEl.textContent = "⚠️ " + res.error;
-          });
+          fbEmailRegBtn.addEventListener("click", openRegisterModal);
         }
         if (fbLogoutBtn) {
           fbLogoutBtn.addEventListener("click", async () => {
